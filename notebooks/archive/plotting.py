@@ -11,7 +11,7 @@ Everything here takes numpy arrays or torch tensors interchangeably.
 Layout
     panels, label, curves                  -- the three workhorses
 Recurring figures
-    decision_boundary, contour_path, phase, complex_plane, heatmap, show_images, fill_in
+    decision_boundary, contour_path, phase, complex_plane, heatmap, show_images, fill_in, tokens
 Animations
     animate, animate_points, animate_surface, animate_trajectory, animate_pendulum,
     animate_images, animate_generation
@@ -22,6 +22,7 @@ Small utilities
     smooth, cut_jumps, image_grid
 """
 
+import html
 import numpy as np
 import matplotlib
 
@@ -43,7 +44,7 @@ __all__ = [
     "RULE", "GRID", "GHOST", "NOTE", "CYCLE",
     "style", "panels", "label", "curves",
     "decision_boundary", "contour_path", "phase", "complex_plane", "heatmap",
-    "image_grid", "show_images", "fill_in",
+    "image_grid", "show_images", "fill_in", "tokens",
     "animate", "animate_points", "animate_surface", "animate_trajectory", "animate_pendulum",
     "animate_images", "animate_generation",
     "block", "arrow", "feedback_diagram",
@@ -470,6 +471,26 @@ def _top_bars(bx, bars, p, vocab, mark):
         b.set_height(p[i])
         b.set_color(ORANGE if i == mark else BLUE)
     bx.set_xticklabels([_shown(vocab[i]) for i in top], family="monospace")
+
+
+def tokens(rows, vocab=None):
+    """Text cut into tokens, one colored box per token: `rows` is {name: list of pieces}.
+
+    One row per tokenizer, with its vocabulary size (if `vocab` = {name: |V|}) and the
+    number of tokens.  Spaces are drawn as ␣, line breaks as ↵ followed by a new line.
+    """
+    tints = [matplotlib.colors.to_hex(0.35 * np.array(matplotlib.colors.to_rgb(c)) + 0.65) for c in CYCLE]
+    shown = lambda p: html.escape(p).replace(" ", "␣").replace("\n", "↵\n")
+    td = lambda s, align="left": f'<td style="text-align:{align};vertical-align:top;padding:4px 10px">{s}</td>'
+    th = lambda s, align="left": f'<th style="text-align:{align};padding:4px 10px">{s}</th>'
+    out = "<tr>" + th("") + th("vocabulary |V|", "right") + th("tokens", "right") + th("the text, token by token") + "</tr>"
+    for name, pieces in rows.items():
+        boxes = "".join(f'<span style="background:{tints[k % len(tints)]};color:{INK}">{shown(p)}</span>'
+                        for k, p in enumerate(pieces))
+        size = f"{vocab[name]:,}" if vocab and name in vocab else ""
+        text = f'<span style="font-family:monospace;white-space:pre;line-height:1.5">{boxes}</span>'
+        out += "<tr>" + td(name) + td(size, "right") + td(len(pieces), "right") + td(text) + "</tr>"
+    return HTML(f'<table style="border-collapse:collapse">{out}</table>')
 
 
 def fill_in(text, hole, probs, vocab, k=10, width=64, figsize=(6.4, 3.2)):

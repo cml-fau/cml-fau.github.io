@@ -18,7 +18,7 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{tikz}
-\usetikzlibrary{positioning, arrows.meta, calc, fit, backgrounds}
+\usetikzlibrary{positioning, arrows.meta, calc, fit, backgrounds, decorations.pathreplacing}
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage[numbers,square]{natbib}
@@ -171,6 +171,20 @@
   year    = {2003}
 }
 
+@misc{black2024,
+  author = {Black, Kevin and Brown, Noah and Driess, Danny and Esmail, Adnan and Equi, Michael and Finn, Chelsea and others},
+  title  = {$\pi_0$: A Vision-Language-Action Flow Model for General Robot Control},
+  year   = {2024},
+  note   = {arXiv:2410.24164}
+}
+
+@misc{brohan2023,
+  author = {Brohan, Anthony and Brown, Noah and Carbajal, Justice and others},
+  title  = {{RT-2}: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control},
+  year   = {2023},
+  note   = {arXiv:2307.15818}
+}
+
 @inproceedings{devlin2019,
   author    = {Devlin, Jacob and Chang, Ming-Wei and Lee, Kenton and Toutanova, Kristina},
   title     = {{BERT}: Pre-training of Deep Bidirectional Transformers for Language Understanding},
@@ -221,12 +235,57 @@
   doi     = {10.1162/neco.1997.9.8.1735}
 }
 
+@article{hopfield1982,
+  author  = {Hopfield, John J.},
+  title   = {Neural Networks and Physical Systems with Emergent Collective Computational Abilities},
+  journal = {Proceedings of the National Academy of Sciences},
+  volume  = {79},
+  number  = {8},
+  pages   = {2554--2558},
+  year    = {1982},
+  doi     = {10.1073/pnas.79.8.2554}
+}
+
 @misc{huang2022,
   author       = {Huang, Austin and Subramanian, Suraj and Sum, Jonathan and Almubarak, Khalid and Biderman, Stella},
   title        = {The Annotated Transformer},
   howpublished = {Web notebook, 2022 version of the original by A. Rush (2018)},
   year         = {2022},
   url          = {https://nlp.seas.harvard.edu/annotated-transformer/}
+}
+
+@book{itard1801,
+  author    = {Itard, Jean Marc Gaspard},
+  title     = {De l'{\'e}ducation d'un homme sauvage, ou des premiers d{\'e}veloppemens physiques et moraux du jeune sauvage de l'{A}veyron},
+  publisher = {Goujon},
+  address   = {Paris},
+  year      = {1801}
+}
+
+@misc{kim2024,
+  author = {Kim, Moo Jin and Pertsch, Karl and Karamcheti, Siddharth and others},
+  title  = {{OpenVLA}: An Open-Source Vision-Language-Action Model},
+  year   = {2024},
+  note   = {arXiv:2406.09246}
+}
+
+@book{lenneberg1967,
+  author    = {Lenneberg, Eric H.},
+  title     = {Biological Foundations of Language},
+  publisher = {Wiley},
+  address   = {New York},
+  year      = {1967}
+}
+
+@article{lin2023,
+  author  = {Lin, Zeming and Akin, Halil and Rao, Roshan and Hie, Brian and others},
+  title   = {Evolutionary-Scale Prediction of Atomic-Level Protein Structure with a Language Model},
+  journal = {Science},
+  volume  = {379},
+  number  = {6637},
+  pages   = {1123--1130},
+  year    = {2023},
+  doi     = {10.1126/science.ade2574}
 }
 
 @inproceedings{luong2015,
@@ -297,6 +356,14 @@
   doi     = {10.1002/j.1538-7305.1948.tb01338.x}
 }
 
+@book{shattuck1980,
+  author    = {Shattuck, Roger},
+  title     = {The Forbidden Experiment: The Story of the Wild Boy of {A}veyron},
+  publisher = {Farrar, Straus and Giroux},
+  address   = {New York},
+  year      = {1980}
+}
+
 @article{su2024,
   author  = {Su, Jianlin and Ahmed, Murtadha and Lu, Yu and Pan, Shengfeng and Bo, Wen and Liu, Yunfeng},
   title   = {{RoFormer}: Enhanced Transformer with Rotary Position Embedding},
@@ -353,33 +420,32 @@
 % #########################################################################
 
 % =========================================================================
-\begin{frame}{Today: one lecture, two parts}
-\begin{columns}[T]
-\begin{column}{0.49\textwidth}
-\begin{mathbox}{Part 1 \quad the ideas \quad (slides)}
-\small
-\begin{enumerate}
-\item Why attention? A short history
-\item From text to vectors
-\item Self-attention
-\item Word order: positions and masks
-\item The transformer and its training
-\end{enumerate}
-\end{mathbox}
+% Victor of Aveyron: caught in January 1800 near Saint-Sernin-sur-Rance (Aveyron), aged about 12;
+% taught by J. Itard for about five years (Itard, 1801 and 1806); he could read some simple words
+% but never learned to speak; he died in Paris in 1828 in the care of Mme Guerin (Shattuck, 1980).
+% Whether he was disabled from birth is debated (Shattuck; U. Frith suggests autism).  The image is
+% an engraving of 1801, Bibliotheque nationale de France, public domain (images/SOURCES.md).
+\begin{frame}{Why language?}
+\begin{columns}[c]
+\begin{column}{0.28\textwidth}
+\centering
+\includegraphics[width=\linewidth]{victor_aveyron_1801.jpg}\\[2pt]
+{\tiny Victor of Aveyron, engraving, 1801\\(Biblioth\`eque nationale de France)\par}
 \end{column}
-\begin{column}{0.49\textwidth}
-\begin{mathbox}[assumption]{Part 2 \quad the code \quad (notebook)}
+\begin{column}{0.7\textwidth}
 \small
-Every formula of part 1 in a few lines of PyTorch:
+\alert{Victor of Aveyron}: found in the woods of southern France in 1800, about 12 years old, without language.
 \begin{itemize}
-\item attention, the $\sqrt{d}$, heads, positions
-\item a transformer block
-\item a tiny BERT trained on Shakespeare: it fills in blanks, then writes
+\item Taught daily for five years by the physician J.~Itard \citep{itard1801}: he came to read simple words, but never learned to speak.
+\item He never lived on his own: he died in Paris in 1828, still in care.
 \end{itemize}
-\end{mathbox}
+\alert{Critical period} \citep{lenneberg1967}: a first language has to be learned in childhood. {\footnotesize (One case is not a proof: Victor may have been disabled from birth \citep{shattuck1980}.)}
+
+\medskip
+Language is how humans think together and pass on what they know: laws, science, mathematics.
 \end{column}
 \end{columns}
-\takeaway{Goal: you can write a transformer from scratch and say why each piece is there.}
+\takeaway{Most of what we know is written down. To predict text well, a model has to learn something about the world the text describes.}
 \end{frame}
 
 
@@ -417,6 +483,83 @@ To write: \alert{sample} a token, append it, repeat.\quad {\footnotesize (GPT-2 
 
 
 % =========================================================================
+% From the papers, read in November 2026.  RT-2 (Brohan et al., 2023): two versions, on the
+% vision-language models PaLI-X (55B parameters) and PaLM-E (12B); robot actions written as text
+% tokens.  OpenVLA (Kim et al., 2024): 7B, language backbone Llama 2, trained on 970k real robot
+% demonstrations.  pi_0 (Black et al., 2024): the weights of the vision-language model PaliGemma
+% (3B), plus action outputs trained by flow matching.  ESM-2 (Lin et al., 2023): up to 15B
+% parameters, trained on protein sequences; its internal representation predicts the structure.
+\begin{frame}{The language model as a backbone}
+\small
+Foundation models for other fields start from a model \alert{pretrained on text}, and give it eyes and hands:
+
+\medskip
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm, >=Stealth, font=\scriptsize,
+    st/.style={draw=boxframe, fill=boxbg, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt},
+    ar/.style={->, boxframe, line width=0.7pt}]
+  \node[st, minimum width=2.6cm] (cam) at (0,0.55) {camera image};
+  \node[st, minimum width=2.6cm, font=\scriptsize\ttfamily] (ins) at (0,-0.55) {pick up the red cup};
+  \node[st, on, minimum width=3.1cm, minimum height=1.9cm] (lm) at (4.3,0) {\textbf{(vision-)language}\\\textbf{model}\\[1pt] pretrained on text};
+  \node[st, minimum width=2.2cm] (act) at (8.2,0) {actions\\ of the robot arm};
+  \draw[ar] (cam.east) -- node[above, sloped, inner sep=1pt] {tokens} (lm.west |- 0,0.45);
+  \draw[ar] (ins.east) -- node[below, sloped, inner sep=1pt] {tokens} (lm.west |- 0,-0.45);
+  \draw[ar] (lm) -- node[above, inner sep=1pt] {tokens} (act);
+\end{tikzpicture}
+
+\medskip
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}l l l@{}}
+\toprule
+\textbf{Robot model} & \textbf{Pretrained backbone} & \textbf{What is added} \\
+\midrule
+RT-2, 2023 \citep{brohan2023} & PaLI-X 55B, PaLM-E 12B & actions written as tokens \\
+OpenVLA, 2024 \citep{kim2024} & Llama 2, 7B & 970\,000 robot demonstrations \\
+$\pi_0$, 2024 \citep{black2024} & PaliGemma, 3B & actions by flow matching \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\raggedright
+\small
+The same recipe on another language: proteins are sentences over 20 amino acids, and a language model of them predicts their 3D structure (ESM-2 \citep{lin2023}).
+\takeaway{Language first, then eyes and hands: the language model is the backbone.}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{Today: one lecture, two parts}
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+\begin{mathbox}{Part 1 \quad the ideas \quad (slides)}
+\small
+\begin{enumerate}
+\item Why attention? A short history
+\item From text to vectors
+\item Self-attention
+\item Word order: positions and masks
+\item The transformer and its training
+\end{enumerate}
+\end{mathbox}
+\end{column}
+\begin{column}{0.49\textwidth}
+\begin{mathbox}[assumption]{Part 2 \quad the code \quad (notebook)}
+\small
+Every formula of part 1 in a few lines of PyTorch:
+\begin{itemize}
+\item attention, the $\sqrt{d}$, heads, positions
+\item a transformer block
+\item a tiny BERT trained on Shakespeare: it fills in blanks, then writes
+\end{itemize}
+\end{mathbox}
+\end{column}
+\end{columns}
+\takeaway{Goal: you can write a transformer from scratch and say why each piece is there.}
+\end{frame}
+
+
+% =========================================================================
 \begin{frame}{The whole model on one slide}
 \centering
 \resizebox{\linewidth}{!}{\pipeline{}{}{}{}{}}
@@ -445,6 +588,47 @@ Attention and MLP are repeated $L$ times. We go through the picture from left to
 % #########################################################################
 
 \section{Why attention? A short history}
+
+% =========================================================================
+\begin{frame}{What makes text hard for a neural network}
+\small
+\begin{columns}[T]
+\begin{column}{0.49\textwidth}
+\begin{mathbox}{1.\ The length varies}
+An MLP $f:\R^{Nd}\to\R^m$ takes a \alert{fixed} number $N$ of tokens. A question has ten tokens, a book $10^5$.
+
+\smallskip
+\centering
+\begin{tikzpicture}[x=7.4mm, y=1mm, font=\tiny\ttfamily,
+    slot/.style={draw=boxframe, fill=white, minimum width=7mm, minimum height=4.2mm, inner sep=0pt}]
+  \foreach \w [count=\k from 0] in {The, cat, is, behind} \node[slot] at (\k,0) {\strut\w};
+  \foreach \w [count=\k from 4] in {the, horse} \node[text=ctrl] at (\k,0) {\strut\w};
+  \draw[decorate, decoration={brace, mirror, amplitude=3pt}, black!60] (-0.45,-3.2) -- node[below=2pt, font=\tiny\rmfamily] {$N=4$ inputs} (3.45,-3.2);
+  \node[font=\tiny\rmfamily, text=ctrl] at (4.5,-5.9) {no input left};
+\end{tikzpicture}
+
+\smallskip
+\raggedright
+\footnotesize
+Pad to a maximum $N$: wasteful, and still bounded. Keep only the last few tokens ($n$-grams, next slide): the rest is forgotten.
+\end{mathbox}
+\end{column}
+\begin{column}{0.49\textwidth}
+\begin{mathbox}{2.\ The order matters}
+\centering
+\medskip
+\texttt{The \ctrl{cat} is behind the \textcolor{posneg}{horse}.}\\[3pt]
+\texttt{The \textcolor{posneg}{horse} is behind the \ctrl{cat}.}
+
+\medskip
+\raggedright
+Same words, opposite meaning. A model that only sees \alert{which} words occur (for example, the sum of their vectors) cannot tell the two apart.
+\end{mathbox}
+\end{column}
+\end{columns}
+\takeaway{We need one model for texts of any length that also sees the order of the words.}
+\end{frame}
+
 
 % =========================================================================
 % The sample is Shannon's "second-order word approximation" (1948, section 3), verbatim.
@@ -479,11 +663,93 @@ Attention and MLP are repeated $L$ times. We go through the picture from left to
 
 
 % =========================================================================
+\begin{frame}{We read one word at a time}
+\small
+We read and listen \alert{in order}, and keep a summary of what we have read so far. As a model: a state $h_t\in\R^d$, updated by one function $F$ at every token,
+\[
+h_t=F(h_{t-1},x_t),\qquad t=1,\dots,n,\qquad h_0=0.
+\]
+
+\centering
+\begin{tikzpicture}[x=1.3cm, y=1cm, >=Stealth, font=\scriptsize,
+    st/.style={circle, draw=boxframe, fill=boxbg, inner sep=0pt, minimum size=6.2mm},
+    w/.style={font=\ttfamily\footnotesize, inner sep=1pt}]
+  \node[st] (h0) at (0,0) {$h_0$};
+  \foreach \w [count=\t] in {The, cat, is, behind, the, horse} {
+    \node[st] (h\t) at (\t,0) {$h_{\t}$};
+    \node[w] (x\t) at (\t,-0.9) {\strut\w};
+    \draw[->, black!50] (x\t) -- (h\t);
+  }
+  \foreach \t [evaluate=\t as \s using int(\t-1)] in {1,...,6} \draw[->, ctrl, line width=0.9pt] (h\s) -- (h\t);
+  \draw[->, black!50] (h6) -- (7.05,0) node[anchor=west, text=black, inner sep=1pt] {next token};
+\end{tikzpicture}
+
+\raggedright
+\begin{itemize}
+\item \alert{Any length}: the same $F$ is applied $n$ times, whatever $n$ is.
+\item \alert{Order}: in general $F\big(F(h,\texttt{cat}),\texttt{horse}\big)\neq F\big(F(h,\texttt{horse}),\texttt{cat}\big)$.
+\end{itemize}
+In the language of this course: a discrete-time \alert{control system}, with state $h_t$ and the tokens $x_t$ as controls.
+\takeaway{Recurrence: one function and a memory, applied token after token. It fits any length, and it sees the order.}
+\end{frame}
+
+
+% =========================================================================
+% Hopfield (1982): units of two states, symmetric weights with zero diagonal, one unit updated at a
+% time; the energy E(s) = -1/2 s^T W s does not increase, so the state ends in a local minimum.
+% Nobel Prize in Physics 2024 to J. J. Hopfield and G. E. Hinton, "for foundational discoveries and
+% inventions that enable machine learning with artificial neural networks" (nobelprize.org).
+% Photo: Princeton University news, October 2024 (images/SOURCES.md).
+\begin{frame}{Recurrent networks: from Hopfield (1982) to Elman (1990)}
+\begin{columns}[T]
+\begin{column}{0.27\textwidth}
+\centering
+\includegraphics[width=0.8\linewidth]{hopfield_princeton.jpg}\\[1pt]
+{\tiny J.~Hopfield. Photo: Princeton University.\par}
+
+\smallskip
+\raggedright\scriptsize
+\alert{Nobel Prize in Physics 2024}, with G.~Hinton, ``for foundational discoveries and inventions that enable machine learning with artificial neural networks''.
+\end{column}
+\begin{column}{0.71\textwidth}
+\small
+\begin{mathbox}{Hopfield, 1982 \citep{hopfield1982}: memories as fixed points}
+\begin{minipage}[c]{0.22\linewidth}
+\centering
+\begin{tikzpicture}[scale=0.6]
+  \foreach \k in {1,...,5} \node[circle, draw=boxframe, fill=white, inner sep=0pt, minimum size=2.6mm] (n\k) at ({90+72*\k}:1) {};
+  \foreach \i in {1,...,5} \foreach \j in {\i,...,5} {\ifnum\i<\j \draw[ctrl, line width=0.5pt] (n\i) -- (n\j);\fi}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.76\linewidth}
+\footnotesize\raggedright
+$N$ units $s_i=\pm1$, updated one at a time:\\[2pt]
+\hspace*{1em}$s_i\leftarrow\operatorname{sign}\big(\sum_{j\neq i} W_{ij}s_j\big)$,\quad $W=W^\top$.\\[2pt]
+The energy $E(s)=-\tfrac12 s^\top Ws$ never increases: $s$ settles in a minimum, a \alert{stored memory}.
+\end{minipage}
+\end{mathbox}
+
+\medskip
+\begin{mathbox}[assumption]{Elman, 1990 \citep{elman1990}: one word per step}
+\footnotesize
+\centering
+$h_t=\tanh\big(W\,h_{t-1}+U\,x_t\big)$\par
+\smallskip
+\raggedright
+The feedback loop of Hopfield's network, plus an input at every step; $W$ and $U$ are learned by backpropagation. The state $h_t$ is the memory of the text so far.
+\end{mathbox}
+\end{column}
+\end{columns}
+\takeaway{A recurrent network is a dynamical system: Hopfield's falls into a memory, Elman's is driven by the text.}
+\end{frame}
+
+
+% =========================================================================
 % Figure: figures/part0_recurrent.py (recurrent_panels.pdf), as in the frame "Recurrent networks read
 % one token at a time" of self_attention_and_transformers.tex.  Left: |d y_n / d x_t| at
 % initialization, n = 100; right: "recall the first token" (one of 8 symbols, then n - 1 fillers;
 % chance 12.5%), accuracy after training with the same budget for the three models.
-\begin{frame}{A recurrent network reads one token at a time}
+\begin{frame}{The two defects of recurrence}
 \small
 \begin{columns}[c]
 \begin{column}{0.42\textwidth}
@@ -1279,7 +1545,7 @@ tau=1.5  Hearwearill captures how in flash the Tickler microsee can portray...
 \small
 \begin{enumerate}
 \setlength{\itemsep}{3pt}
-\item \alert{History.} Attention (2014) was a help for recurrent translators. In 2017 the recurrence was removed: all tokens at once, any two one step apart.
+\item \alert{History.} Text has any length and its order matters, so it was read one token at a time, by recurrent networks (Hopfield 1982, Elman 1990). Attention (2014) was a help for recurrent translators. In 2017 the recurrence was removed: all tokens at once, any two one step apart.
 \item \alert{Tokens.} Byte-pair encoding merges frequent pairs: frequent words whole, rare words in pieces.
 \item \alert{Embedding.} A learned table, one vector per token; similar tokens end up close.
 \item \alert{Self-attention.} A soft, learnable look-up: $Y=\softmax\big(QK^\top/\sqrt{d_a}\big)V$. The $\sqrt{d_a}$ keeps the softmax from freezing.
