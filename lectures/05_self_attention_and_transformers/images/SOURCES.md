@@ -613,7 +613,7 @@ fine-tuned on ImageNet, ViT-B/16 reaches 77.91% top-1 (Table 5), below the BiT R
 datasets, ViT overtakes"). Pre-trained on JFT-300M (303M images): ViT-H/14 88.55 +- 0.04%, the
 best ImageNet accuracy of the paper, and BiT-L (ResNet152x4) 87.54 +- 0.02% (Table 2).
 
-Photographs (the deck of part 1, `self_attention_and_transformers_part1.tex`)
+Photographs (the deck of part 1, `self_attention_and_transformers.tex`)
 ------------------------------------------------------------------------------
 
 Not made by a script: downloaded in November 2026, cropped or resized with ImageMagick, metadata
