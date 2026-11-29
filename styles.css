@@ -139,3 +139,9 @@ div.sourceCode,
 .slot li + li {
   margin-top: 0.1rem;
 }
+
+/* "Open in Colab" badges (colab.lua): the size of the text around them. */
+a.colab-badge img {
+  height: 1.25em;
+  vertical-align: -0.25em;
+}

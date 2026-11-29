@@ -24,6 +24,10 @@ project:
 execute:
   enabled: false
 
+# "Open in Colab" badges on the notebook pages and next to the notebook links (see colab.lua).
+filters:
+  - colab.lua
+
 website:
   title: "Mathematical Foundations of Control and Machine Learning"
   description: "Master's course at FAU Erlangen-Nürnberg (Winter 2026/27) by Prof. Enrique Zuazua: a unified mathematical view of control theory and machine learning, with lecture slides and Python/PyTorch notebooks."

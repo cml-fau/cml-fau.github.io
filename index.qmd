@@ -138,7 +138,12 @@ smallest runnable confirmation of it.
 
 ## Installation and running the notebooks
 
-The source is on [GitHub](https://github.com/cml-fau/cml-fau.github.io). The python environment is
+**In the browser, with nothing to install:** the *Open in Colab* badge of each notebook (in the tables
+above and at the top of its page) runs it on [Google Colab](https://colab.research.google.com/) with a
+Google account. Colab opens the current version from GitHub; to keep your changes, save a copy in
+your Drive (*File → Save a copy in Drive*).
+
+**On your computer:** the source is on [GitHub](https://github.com/cml-fau/cml-fau.github.io). The python environment is
 managed with [uv](https://docs.astral.sh/uv/).
 
 ```bash

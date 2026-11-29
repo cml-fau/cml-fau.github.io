@@ -142,7 +142,13 @@ the clips of the lecture that have no public source. Presentations from previous
 
 ## Installation and Running the notebooks
 
-The python environment is managed with [uv](https://docs.astral.sh/uv/). 
+**In the browser, with nothing to install:** every notebook runs on
+[Google Colab](https://colab.research.google.com/) with a Google account, from the *Open in Colab*
+badge on its page of the [website](https://cml-fau.github.io/), or from
+`https://colab.research.google.com/github/cml-fau/cml-fau.github.io/blob/main/notebooks/<notebook>.ipynb`.
+The first code cell of each notebook fetches `plotting.py` there (see `colab_setup.py`).
+
+**On your computer:** the python environment is managed with [uv](https://docs.astral.sh/uv/). 
 
 ```bash
 git clone https://github.com/cml-fau/cml-fau.github.io.git mfcml
