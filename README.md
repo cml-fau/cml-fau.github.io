@@ -120,6 +120,7 @@ text and the code is the smallest runnable confirmation of it.
 |---|---|---|
 | 12 | [Shallow Networks: Representation, Sparsity, Convexity](notebooks/12_shallow_networks.ipynb) | Universal approximation, the outer-weight convexification, sparsity via linear programming |
 | 13 | [ResNets and Neural ODEs](notebooks/13_neuralodes.ipynb) | Residual networks as Euler schemes, numerical ODE solvers, the error of Euler's method, training as simultaneous optimal control, backpropagation as the discrete adjoint, learning the Lorenz dynamics, flows that deform the plane |
+| 13b | [Scientific Machine Learning: Neural Networks for Differential Equations](notebooks/13b_neural_ode_pde_solvers.ipynb) | Physics-informed neural networks for ODEs and PDEs, automatic differentiation, inverse problems, spectral bias, accuracy and runtime comparisons with Runge–Kutta and finite elements |
 | 14 | [Classification as Simultaneous Control](notebooks/14_classification_simultaneous_control.ipynb) | The classification theorem, the three exact actions of a ReLU neuron, explicit switching controls, switch counts and width vs. depth, a pre-registered comparison of constructed and trained classifiers |
 | 15 | [Language Models and Attention](notebooks/15_transformers.ipynb) | Tokens and byte-pair encoding, embeddings, self-attention as a soft look-up table, the $1/\sqrt{d}$ scaling, multi-head attention, positional encoding and masking, the transformer block, a character-level GPT trained on Tiny Shakespeare by next-character prediction, sampling and temperature, what changes at scale |
 | 16 | [Neural Transport and Learning Dynamics from Data](notebooks/16_neural_transport.ipynb) | Push-forward and the transport equation, the Wasserstein-1 distance, atoms versus laws, semi-autonomous neural ODEs, Gronwall estimates |
@@ -135,7 +136,8 @@ text and the code is the smallest runnable confirmation of it.
 Lecture slides go in [`lectures/`](lectures/), one folder per lecture
 (`00_introduction_control_and_machine_learning/`, `01_introduction_control_theory/`,
 `02_universal_approximation_and_optimization/`, `03_the_training_loop/`,
-`04_the_training_loop_ii/`, `05_self_attention_and_transformers/`); each holds
+`04_the_training_loop_ii/`, `05_self_attention_and_transformers/`,
+`06_neural_ode_pde_solvers/`); each holds
 the `.tex`, the compiled `.pdf` and its `images/`, and the first one a small `videos/` folder with
 the clips of the lecture that have no public source. Presentations from previous years are in
 [`presentations/`](presentations/).

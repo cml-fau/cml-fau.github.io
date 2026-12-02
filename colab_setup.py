@@ -4,7 +4,7 @@ Colab opens a notebook straight from GitHub (the "Open in Colab" badges of colab
 .ipynb file: plotting.py, which every notebook imports, and any picture that its code reads are
 not there. The cell downloads them from the repository when, and only when, it runs on Colab.
 
-    .venv/bin/python colab_setup.py [notebook ...]   (no arguments = notebooks/NN_*.ipynb)
+    .venv/bin/python colab_setup.py [notebook ...]   (no arguments = notebooks/*.ipynb)
 
 Run it again after adding a notebook, or a picture that a notebook's code reads: it inserts the
 cell (id "colab-setup") before the first code cell, or updates it in place, and touches nothing else.
@@ -54,5 +54,5 @@ def update(path):
 
 
 if __name__ == "__main__":
-    for path in sys.argv[1:] or sorted(glob.glob("notebooks/[0-9][0-9]_*.ipynb")):
+    for path in sys.argv[1:] or sorted(glob.glob("notebooks/*.ipynb")):
         update(path)

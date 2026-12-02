@@ -1,5 +1,5 @@
 -- "Open in Colab" badges, built from the file name, so every notebook gets one automatically:
---   * at the top of each notebook page (notebooks/NN_*.ipynb), and
+--   * at the top of each numbered notebook page, and
 --   * next to each link to a notebook on the other pages (the tables of index.qmd).
 -- Colab opens the notebook straight from GitHub (branch main), so the link always runs the
 -- current version; the first code cell of each notebook fetches plotting.py when on Colab.
@@ -7,7 +7,7 @@
 local REPO   = "cml-fau/cml-fau.github.io"
 local BRANCH = "main"
 local BADGE  = "https://colab.research.google.com/assets/colab-badge.svg"
-local NOTEBOOK = "^notebooks/%d%d_[^/]+%.ipynb$"
+local NOTEBOOK = "^notebooks/%d%d[a-z]?_[^/]+%.ipynb$"
 
 local function badge(path)                     -- path from the repo root
   local url = "https://colab.research.google.com/github/" .. REPO .. "/blob/" .. BRANCH .. "/" .. path
