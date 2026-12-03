@@ -423,9 +423,9 @@
 \begin{frame}{Plan of the lecture}
 \begin{enumerate}
 \item Neural networks are nonlinear approximators
-\item Approximating everything: integrals and residuals
+\item Approximating solutions to differential equations
 \item Physics-informed neural networks for ODEs
-\item The three classical PDEs in 1D: Laplace, heat, wave
+\item Physics-informed neural networks for PDEs
 \item More dimensions and the finite element method
 \end{enumerate}
 
@@ -437,44 +437,6 @@
 \raggedright
 \small
 Notebook \textbf{13b} complements the lecture with code and exercises.
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{Why scientific machine learning?}
-\begin{columns}[T]
-\begin{column}{0.32\textwidth}
-\begin{mathbox}[equal height group=why]{Physics}
-\footnotesize
-\begin{itemize}
-\item laws: ODEs, PDEs
-\item reliable
-\item \alert{slow; needs every parameter}
-\end{itemize}
-\end{mathbox}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{mathbox}[assumption, equal height group=why]{Data}
-\footnotesize
-\begin{itemize}
-\item measurements
-\item flexible models
-\item \alert{data-hungry; no laws}
-\end{itemize}
-\end{mathbox}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{mathbox}[equal height group=why]{Scientific ML}
-\footnotesize
-\begin{itemize}
-\item networks trained on \emph{equations and data}
-\item inverse problems
-\item fast surrogates
-\end{itemize}
-\end{mathbox}
-\end{column}
-\end{columns}
-\takeaway{Today: neural networks that obey differential equations.}
 \end{frame}
 
 
@@ -490,7 +452,7 @@ Given $g$, find $f$ in a family $\mathcal F$ with $\|g-f\|<\varepsilon$.
 \renewcommand{\arraystretch}{1.5}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X l l@{}}
 \toprule
-\textbf{Family} & \textbf{Model $f(x)$} & \textbf{Building blocks} \\
+\textbf{Family} & \textbf{Model $f(x)$} & \textbf{\nett{Building blocks}} \\
 \midrule
 polynomials \citep{weierstrass1885} & $\sum_k a_k\,x^k$ & fixed \\
 Fourier series & $\sum_k a_k\,e^{ikx}$ & fixed \\
@@ -498,85 +460,8 @@ hat functions, FEM \citep{courant1943} & $\sum_j U_j\,\varphi_j(x)$ & fixed \\
 \rowcolor{ctrl!10} neural networks \citep{cybenko1989} & $\sum_i c_i\,\sigma(w_ix+b_i)$ & \alert{learned} \\
 \bottomrule
 \end{tabularx}
-\takeaway{The last family is special: its building blocks move.}
+\takeaway{The last family is special: its \nett{building blocks} move.}
 \nbref{13b \S1}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{Linear and nonlinear approximation}
-\begin{columns}[T]
-\begin{column}{0.49\textwidth}
-\alert{Linear}
-\[
-f(x)=\sum_j c_j\,\varphi_j(x)
-\]
-\footnotesize
-\begin{itemize}
-\item basis fixed in advance
-\item learn $c$: least squares
-\end{itemize}
-\includegraphics[width=\linewidth]{basis_linear.pdf}
-
-\scriptsize nine hat functions on a fixed mesh
-\end{column}
-\begin{column}{0.49\textwidth}
-\alert{Nonlinear}
-\[
-f(x)=\sum_i c_i\,\sigma(\nett{w_i}\,x+\nett{b_i})
-\]
-\footnotesize
-\begin{itemize}
-\item basis \alert{moves and stretches}
-\item learn $c,w,b$: non-convex
-\end{itemize}
-\includegraphics[width=\linewidth]{basis_nonlinear.pdf}
-
-\scriptsize the ten neurons of a trained network
-\end{column}
-\end{columns}
-\nbref{13b \S1.2}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{One neuron}
-\begin{columns}[c]
-\begin{column}{0.4\textwidth}
-\[
-y=\sigma(\nett{w}\,x+\ctrl{b})
-\]
-\begin{itemize}
-\item $\nett{w}$: steepness
-\item $\ctrl{b}$: position
-\item $\sigma$: nonlinearity
-\end{itemize}
-\end{column}
-\begin{column}{0.58\textwidth}
-\includegraphics[width=\linewidth]{neuron.pdf}
-\end{column}
-\end{columns}
-\takeaway{Differential equations need a smooth $\sigma$: $\tanh$, $\sin$, not ReLU.}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{A shallow network is a sum of neurons}
-\[
-u_\theta(x)=c_0+\sum_{i=1}^{N}c_i\,\sigma(w_i\,x+b_i),\qquad \theta=(w_i,b_i,c_i)
-\]
-\begin{columns}[c]
-\begin{column}{0.44\textwidth}
-\begin{itemize}
-\item $N$: the \alert{width}
-\item $\theta$: all weights and biases
-\item a weighted sum of shifted, stretched steps
-\end{itemize}
-\end{column}
-\begin{column}{0.54\textwidth}
-\includegraphics[width=\linewidth]{shallow.pdf}
-\end{column}
-\end{columns}
 \end{frame}
 
 
@@ -654,22 +539,6 @@ Let $\sigma$ be continuous and \alert{not a polynomial}. For every continuous $g
 
 
 % =========================================================================
-\begin{frame}{Universal approximation in action}
-\small
-Target: a chirp $g(x)=\sin\!\big(2\pi(x+1)^2\big)\,e^{-0.3x}$; shallow $\tanh$ networks of width $N$.
-\begin{center}
-\includegraphics[width=\textwidth]{uat.pdf}
-\end{center}
-\begin{itemize}
-\item more neurons, more oscillations captured
-\item titles: max error, from $0.97$ down to $0.006$
-\end{itemize}
-\takeaway{Approximation in practice needs training: Adam, then L-BFGS.}
-\nbref{13b \S1.2}
-\end{frame}
-
-
-% =========================================================================
 \begin{frame}{What the theorem does not say}
 \begin{columns}[T]
 \begin{column}{0.32\textwidth}
@@ -716,42 +585,6 @@ Target: a chirp $g(x)=\sin\!\big(2\pi(x+1)^2\big)\,e^{-0.3x}$; shallow $\tanh$ n
 \item \alert{L-BFGS}: quasi-Newton, the last digits
 \end{itemize}
 \takeaway{Non-convex: no guarantee of a global minimum.}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}[fragile]{Automatic differentiation}
-\footnotesize
-\renewcommand{\arraystretch}{1.5}
-\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Method} & \textbf{Result} & \textbf{Drawback} \\
-\midrule
-finite differences & approximate & step $h$: truncation against round-off \\
-symbolic & exact & expressions explode \\
-\rowcolor{ctrl!10} \alert{automatic} & exact & none: the chain rule on the graph \citep{baydin2018} \\
-\bottomrule
-\end{tabularx}
-
-\medskip
-\begin{lstlisting}
-du_dx = torch.autograd.grad(u, x, torch.ones_like(u), create_graph=True)[0]
-\end{lstlisting}
-\takeaway{Exact derivatives of the network: the key to putting it into an equation.}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{Derivatives for free}
-\begin{center}
-\includegraphics[width=\textwidth]{derivatives.pdf}
-\end{center}
-\begin{itemize}
-\item $\tanh$: $g$ \emph{and} $g'$ together \citep{hornik1990}; max error of $g'$: $1.4$
-\item ReLU: $u_\theta'$ a staircase, max error $26$; $u_\theta''=0$
-\end{itemize}
-\takeaway{From now on: $\tanh$ networks.}
-\nbref{13b \S1.3}
 \end{frame}
 
 
@@ -828,28 +661,6 @@ I=\int_0^2e^{-x^2}\,dx\ =\ ?
 \end{columns}
 \takeaway{Relative error $3.2\cdot10^{-6}$, and the whole antiderivative $\tfrac{\sqrt\pi}{2}\erf$ for free.}
 \nbref{13b \S2.1}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{One network, a family of integrals}
-\begin{columns}[c]
-\begin{column}{0.5\textwidth}
-\[
-I(p)=\int_0^1e^{-p\,x^2}\,dx,\quad p\in[0.5,5]
-\]
-\begin{itemize}
-\item input $(x,p)$
-\item $\partial_xF=e^{-p\,x^2}$, $F(0,p)=0$
-\item one training: $I(p)=F_\theta(1,p)$
-\end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\includegraphics[width=\linewidth]{family.pdf}
-\end{column}
-\end{columns}
-\takeaway{Max relative error $2.4\cdot10^{-3}$ over all $p$: a first taste of operator learning.}
-\nbref{13b \S2.2}
 \end{frame}
 
 
