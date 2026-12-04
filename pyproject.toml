@@ -11,11 +11,15 @@ dependencies = [
     "jupyter>=1.0",
     "scipy>=1.12",
     "transformers>=5.24.1",
+    "torchvision>=0.19",   # MNIST in notebook 12b
+    "scikit-learn>=1.4",   # toy datasets (moons, circles) in notebook 12b
+    "datasets>=3.0",       # the IMDb reviews in notebook 15b
 ]
 
 # CPU-only PyTorch wheels: much smaller download, sufficient for the course notebooks.
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"

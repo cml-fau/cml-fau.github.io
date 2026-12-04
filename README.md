@@ -119,10 +119,12 @@ text and the code is the smallest runnable confirmation of it.
 | # | Notebook | Topics |
 |---|---|---|
 | 12 | [Shallow Networks: Representation, Sparsity, Convexity](notebooks/12_shallow_networks.ipynb) | Universal approximation, the outer-weight convexification, sparsity via linear programming |
+| 12b | [Coding Lesson: Multilayer Perceptrons and Residual Networks](notebooks/12b_mlps_and_resnets.ipynb) | A hands-on session in PyTorch: classes and `nn.Module`, the training loop, a one-layer classifier of two moons, MNIST with mini-batches, a deep network, a residual network and the path of the data through its layers; final project: a ResNet for MNIST |
 | 13 | [ResNets and Neural ODEs](notebooks/13_neuralodes.ipynb) | Residual networks as Euler schemes, numerical ODE solvers, the error of Euler's method, training as simultaneous optimal control, backpropagation as the discrete adjoint, learning the Lorenz dynamics, flows that deform the plane |
 | 13b | [Scientific Machine Learning: Neural Networks for Differential Equations](notebooks/13b_neural_ode_pde_solvers.ipynb) | Physics-informed neural networks for ODEs and PDEs, automatic differentiation, inverse problems, spectral bias, accuracy and runtime comparisons with Runge–Kutta and finite elements |
 | 14 | [Classification as Simultaneous Control](notebooks/14_classification_simultaneous_control.ipynb) | The classification theorem, the three exact actions of a ReLU neuron, explicit switching controls, switch counts and width vs. depth, a pre-registered comparison of constructed and trained classifiers |
 | 15 | [Language Models and Attention](notebooks/15_transformers.ipynb) | Tokens and byte-pair encoding, embeddings, self-attention as a soft look-up table, the $1/\sqrt{d}$ scaling, multi-head attention, positional encoding and masking, the transformer block, a character-level GPT trained on Tiny Shakespeare by next-character prediction, sampling and temperature, what changes at scale |
+| 15b | [Coding Lesson: Self-Attention and Transformers](notebooks/15b_self_attention_and_transformers.ipynb) | A hands-on session in PyTorch: self-attention and multi-head attention, RMS normalization, sinusoidal positional encoding, encoder (BERT-style) and decoder (GPT-style) blocks with the causal mask, tokenization, a small transformer encoder for the sentiment of IMDb movie reviews, text generation with the pretrained GPT-2 and top-p sampling |
 | 16 | [Neural Transport and Learning Dynamics from Data](notebooks/16_neural_transport.ipynb) | Push-forward and the transport equation, the Wasserstein-1 distance, atoms versus laws, semi-autonomous neural ODEs, Gronwall estimates |
 | 17 | [Diffusion Models](notebooks/17_diffusion_models.ipynb) | The heat equation as noising, Feynman–Kac, Ornstein–Uhlenbeck forward process, reverse-time SDE and probability-flow ODE, score matching |
 
@@ -167,8 +169,8 @@ To run the notebooks, open one in VS Code and select `.venv/bin/python` as the k
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch
-.venv/bin/pip install numpy matplotlib jupyter ipykernel
+.venv/bin/pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
+.venv/bin/pip install numpy scipy matplotlib jupyter ipykernel scikit-learn transformers datasets
 ```
 </details>
 
