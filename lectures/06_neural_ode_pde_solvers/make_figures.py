@@ -12,8 +12,13 @@ The experiments are the code cells of notebook 13b, executed here as they are: s
 same seeds, so every number on the slides is the number the notebook prints.  The figures
 are then redrawn at their size on the slide.  Every number quoted on the slides is printed
 by this script.  The whole run takes about ten minutes on a laptop CPU (the PINN trainings).
+
+Three figures are animations (save_animation): their frames are the pages of images/<name>.pdf,
+which the slides play with \\animategraphics, and the same animation is written as
+videos/<name>.gif for the course website.
 """
 import json
+import base64
 import pathlib
 import sys
 import time
@@ -30,12 +35,17 @@ import plotting as P                       # the course palette and figure helpe
 matplotlib.use("agg")
 import matplotlib.pyplot as plt
 import matplotlib.tri as mtri
+from matplotlib.animation import FuncAnimation, PillowWriter
+from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.collections import LineCollection
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 warnings.filterwarnings("ignore", message=".*non-interactive.*")
 
 OUT = pathlib.Path(__file__).resolve().parent / "images"
 OUT.mkdir(exist_ok=True)
+VIDEOS = pathlib.Path(__file__).resolve().parent / "videos"
+VIDEOS.mkdir(exist_ok=True)
 PREVIEW = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 if PREVIEW:
     PREVIEW.mkdir(parents=True, exist_ok=True)
@@ -48,6 +58,52 @@ def save(fig, name):
         fig.savefig(PREVIEW / f"{name}.png", dpi=170, transparent=True)
     plt.close(fig)
     print("wrote", name)
+
+
+def save_animation(fig, name, draw, frames, fps, poster):
+    """Write an animation: images/name.pdf with one frame per page, for the slides, and videos/name.gif.
+
+    draw(k) turns the figure into frame k, for k = 0, ..., frames - 1.  Frame `poster` is the still
+    that viewers which do not play animations show (and that prints); the layout is computed for it
+    and then frozen, so that nothing moves from frame to frame.
+    """
+    draw(poster)
+    fig.canvas.draw()
+    fig.set_layout_engine("none")
+    with PdfPages(OUT / f"{name}.pdf") as pdf:
+        for k in range(frames):
+            draw(k)
+            pdf.savefig(fig, transparent=True)
+    dpi = min(300, 640 / fig.get_figwidth())               # GIFs about 640 pixels wide
+    FuncAnimation(fig, draw, frames=frames, cache_frame_data=False).save(
+        VIDEOS / f"{name}.gif", writer=PillowWriter(fps=fps), dpi=dpi)
+    if PREVIEW:
+        draw(poster)
+        fig.savefig(PREVIEW / f"{name}.png", dpi=170, transparent=True)
+    plt.close(fig)
+    print(f"wrote animation {name}: {frames} frames, still = frame {poster}")
+
+
+def slope_marks(ax, t, u, slope, length=0.085, **kw):
+    """Short segments with the given slopes, centred at the points (t, u), all `length` inches long.
+
+    The limits of ax must be set: the segments are drawn in data coordinates for the current layout.
+    """
+    ax.figure.canvas.draw()
+    box = ax.get_window_extent().transformed(ax.figure.dpi_scale_trans.inverted())
+    (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
+    sx, sy = box.width / (x1 - x0), box.height / (y1 - y0)              # inches per unit
+    half = length / 2 / np.sqrt(sx ** 2 + (np.asarray(slope) * sy) ** 2)
+    segments = [[(a - d, b - d * s), (a + d, b + d * s)] for a, b, s, d in zip(t, u, slope, half)]
+    return ax.add_collection(LineCollection(segments, **kw))
+
+
+def sci(value):
+    """A number as the slides write it: 0.31, or 4.0 x 10^-7 in mathtext."""
+    if value >= 0.01:
+        return f"{value:.2f}"
+    mantissa, exponent = f"{value:.1e}".split("e")
+    return rf"${mantissa}\cdot10^{{{int(exponent)}}}$"
 
 
 # ---------------------------------------------------------------------------------------
@@ -67,6 +123,7 @@ print(f"\nnotebook 13b ran in {time.time() - start:.0f} s\n")
 P.style(**{"axes.titlesize": 8, "axes.labelsize": 8, "xtick.labelsize": 7, "ytick.labelsize": 7,
            "legend.fontsize": 6.5, "lines.linewidth": 1.3, "axes.titlepad": 4})
 ev, rel_l2 = nb["evaluate"], nb["rel_l2"]
+seed, mlp, D, train = nb["seed"], nb["mlp"], nb["D"], nb["train"]
 results = nb["results"]
 W = 4.25                                   # \textwidth of the slides, in inches
 
@@ -85,6 +142,31 @@ def field(ax, x, y, Z, title, cmap="RdBu_r", signed=True, ylabel="$t$", cbar=Tru
 # ---------------------------------------------------------------------------------------
 # 1. Neural networks are nonlinear approximators
 # ---------------------------------------------------------------------------------------
+target, sigmoid = nb["target"], nb["sigmoid"]
+
+# The approximation problem, animated: g, the tube |g - f| < eps around it, and the least-squares
+# polynomials f of degree 0 to 8; they enter the tube at degree 4, the still of the slides.
+x = np.linspace(0, 1, 600)
+eps = 0.15
+fits = [np.polynomial.polynomial.polyval(x, np.polynomial.polynomial.polyfit(x, target(x), d)) for d in range(9)]
+errors = [np.abs(f - target(x)).max() for f in fits]
+fig, ax = P.panels(figsize=(2.25, 1.65))
+ax.plot(x, target(x), "--", color=P.INK, lw=1, label="$g$")
+ax.fill_between(x, target(x) - eps, target(x) + eps, color=P.GREY, alpha=0.3, lw=0, label=r"$|g-f|<\varepsilon$")
+line_f, = ax.plot(x, fits[4], color=P.BLUE, lw=1.2, label="$f$")
+P.label(ax, "$x$", xticks=[0, 0.5, 1], ylim=(-0.4, 1.45), legend=dict(fontsize=6, loc="upper right"))
+
+
+def draw_approximation(d):
+    line_f.set_ydata(fits[d])
+    inside = errors[d] < eps
+    ax.set_title(f"degree {d}: error {errors[d]:.2f}" + (r" $<\varepsilon$" if inside else ""),
+                 color=P.INK if inside else P.NOTE)
+
+
+save_animation(fig, "approximation", draw_approximation, len(fits), fps=1.5, poster=4)
+print(f"approximation: max errors of the polynomials of degree 0 to 8 {[round(float(e), 3) for e in errors]}, eps = {eps}")
+
 x = np.linspace(-1, 1, 600)
 nodes = np.linspace(-1, 1, 9)
 fig, ax = P.panels(figsize=(2.05, 1.15))
@@ -102,7 +184,6 @@ P.label(ax, "$x$", yticks=[-1, 0, 1], xticks=[-1, 0, 1])
 save(fig, "basis_nonlinear")
 
 z = np.linspace(-3, 3, 400)
-sigmoid = nb["sigmoid"]
 fig, (ax1, ax2) = P.panels(1, 2, figsize=(2.45, 2.45))
 for wv, alpha in zip((0.5, 1, 3, 10), (0.35, 0.55, 0.75, 1.0)):
     ax1.plot(z, sigmoid(wv * z), color=P.BLUE, alpha=alpha, label=f"$w={wv}$")
@@ -126,7 +207,7 @@ P.label(ax, "$x$", ylim=(-1.0, 1.65), xticks=[-1, 0, 1], legend=dict(fontsize=6,
 save(fig, "shallow")
 
 xb = np.linspace(0, 1, 1500)
-target, bump_network = nb["target"], nb["bump_network"]
+bump_network = nb["bump_network"]
 fig, axes = P.panels(3, figsize=(W, 1.45))
 step_a, step_b = sigmoid(40 * (xb - 0.35)), sigmoid(40 * (xb - 0.65))
 axes[0].plot(xb, step_a, color=P.GREY, lw=1)
@@ -150,6 +231,38 @@ for ax, (N, net) in zip(axes, nb["nets"].items()):
 save(fig, "uat")
 print("universal approximation, max errors:", {N: round(float(e), 4) for N, e in nb["max_errors"].items()})
 
+# Training is optimization, animated: gradient descent (step 0.1, 30 steps) on a non-convex toy loss,
+# from two nearby starting points; the still is the last step.
+toy_loss = lambda th: th ** 4 / 4 - th ** 2 + 0.3 * th + 1.2
+toy_grad = lambda th: th ** 3 - 2 * th + 0.3
+theta = np.linspace(-2.1, 2.0, 400)
+fig, ax = P.panels(figsize=(2.25, 1.65))
+ax.plot(theta, toy_loss(theta), color=P.INK, lw=1.1)
+descents = []
+for th0, color, where, name in ((-0.15, P.BLUE, (-1.47, -0.45), "global minimum"),
+                                (0.45, P.ORANGE, (1.32, 0.38), "local minimum")):
+    th = [th0]
+    for _ in range(30):
+        th.append(th[-1] - 0.1 * toy_grad(th[-1]))
+    th = np.array(th)
+    ax.plot(th0, toy_loss(th0), "o", color=color, ms=5, mfc="white", mew=1.2)
+    ax.text(*where, name, ha="center", va="top", fontsize=6.5, color=P.NOTE)
+    trail, = ax.plot(th, toy_loss(th), "o-", color=color, ms=2.5, lw=0.8)
+    ball, = ax.plot(th[-1], toy_loss(th[-1]), "o", color=color, ms=5)
+    descents.append((th, trail, ball))
+P.label(ax, r"parameter $\theta$", r"loss $\mathcal{L}(\theta)$", ticks=False, ylim=(-0.75, 2.0))
+
+
+def draw_descent(k):
+    for th, trail, ball in descents:
+        trail.set_data(th[:k + 1], toy_loss(th[:k + 1]))
+        ball.set_data([th[k]], [toy_loss(th[k])])
+
+
+save_animation(fig, "landscape", draw_descent, 31, fps=6, poster=30)
+print(f"toy loss: gradient descent from -0.15 ends at {descents[0][0][-1]:.2f}, "
+      f"from 0.45 at {descents[1][0][-1]:.2f}")
+
 fig, (ax_f, ax_df) = P.panels(2, figsize=(W, 1.5))
 ax_f.plot(x_plot, chirp(x_plot), "--", color=P.INK, lw=0.9, label="target")
 ax_f.plot(x_plot, nb["u_tanh"], label="tanh")
@@ -164,7 +277,7 @@ print(f"derivative max errors: tanh {np.abs(nb['du_tanh'] - nb['chirp_derivative
       f"ReLU {np.abs(nb['du_relu'] - nb['chirp_derivative'](x_plot)).max():.2f}")
 
 # ---------------------------------------------------------------------------------------
-# 2. Approximating everything
+# 2. Approximating solutions to differential equations
 # ---------------------------------------------------------------------------------------
 from scipy.special import erf
 xs = np.linspace(0, 2, 300)
@@ -185,9 +298,133 @@ P.label(ax, "$p$", "$I(p)$")
 save(fig, "family")
 print(f"family of integrals: max relative error {np.max(np.abs(nb['I_family'] - nb['I_family_exact']) / nb['I_family_exact']):.1e}")
 
+# Learning from data, and learning from the equation, for u' = -k u, u(0) = 1 (a drug eliminated from
+# the blood): the data are values of the solution at a few times; the equation prescribes the slope
+# at every point.
+k_dec, T_dec = 2.0, 2.0
+t = np.linspace(0, T_dec, 400)
+frame = dict(xlim=(0, 2), ylim=(-0.35, 1.3), xticks=[0, 1, 2], yticks=[0, 1])
+fig, ax = P.panels(figsize=(2.2, 1.6))
+t_j = np.linspace(0.15, 1.85, 7)
+ax.plot(t_j, np.exp(-k_dec * t_j), "o", color=P.ORANGE, ms=3.5)
+P.label(ax, "$t$", "$u$", title=r"data: samples $u_j$ at times $t_j$", **frame)
+save(fig, "ode_data")
+
+fig, ax = P.panels(figsize=(2.2, 1.6))
+P.label(ax, "$t$", "$u$", title=r"equation: slopes $u'=-k\,u$", **frame)
+tt, uu = np.meshgrid(np.linspace(0.15, 1.85, 7), np.linspace(-0.2, 1.15, 6))
+slope_marks(ax, tt.ravel(), uu.ravel(), -k_dec * uu.ravel(), color=P.BLUE, lw=0.9)
+ax.plot(0, 1, "o", color=P.ORANGE, ms=3.5, clip_on=False, zorder=5)
+save(fig, "ode_slopes")
+
+# A PINN that learns: the decay PINN of notebook 13b (soft initial condition), trained again with the
+# same code and seed, with snapshots of the network and of its residual along the way.
+tc_dec = torch.linspace(0, T_dec, 64).reshape(-1, 1).requires_grad_(True)
+t0_dec = torch.zeros(1, 1)
+seed(0)
+u_dec = mlp(1, 1, width=32, depth=2)
+
+
+def loss_decay():
+    u = u_dec(tc_dec)
+    return ((D(u, tc_dec) + k_dec * u) ** 2).mean() + ((u_dec(t0_dec) - 1) ** 2).mean()
+
+
+def snapshot():
+    u = u_dec(tc_dec)
+    return dict(u=ev(u_dec, t), r=(D(u, tc_dec) + k_dec * u).detach().numpy().ravel(), loss=loss_decay().item())
+
+
+SNAPSHOTS = (20, 50)                        # the iterations shown between the first and the last
+snaps, updates = {0: snapshot()}, [0]
+
+
+def watch(seconds):
+    updates[0] += 1
+    if updates[0] in SNAPSHOTS:
+        snaps[updates[0]] = snapshot()
+
+
+history_decay = train(u_dec.parameters(), loss_decay, adam_steps=2000, lbfgs_steps=300, callback=watch, every=1)
+final = len(history_decay)
+snaps[final] = snapshot()
+t500 = np.linspace(0, T_dec, 500)
+print(f"decay PINN trained again: relative error {rel_l2(ev(u_dec, t500), np.exp(-k_dec * t500)):.2e} "
+      f"(notebook: {results['decay, soft'][0]:.2e})")
+for it in (0, *SNAPSHOTS, final):
+    print(f"  iteration {it:4d}: loss {snaps[it]['loss']:.1e}, max |residual| {np.abs(snaps[it]['r']).max():.1e}")
+tc_np = tc_dec.detach().numpy().ravel()
+
+
+def residual_panel(ax, r, ylim):
+    ax.axhline(0, color=P.RULE, lw=0.8)
+    ax.vlines(tc_np, 0, r, color=P.BLUE, lw=0.7)
+    ax.plot(tc_np, r, ".", color=P.BLUE, ms=2)
+    ax.set_ylim(*ylim)
+
+
+fig, axes = P.panels(4, 2, figsize=(W, 2.05), sharex=True, sharey="row")
+shown = (0, *SNAPSHOTS, final)
+r_max = 1.1 * max(np.abs(snaps[it]["r"]).max() for it in shown)
+for j, (it, snap) in enumerate((it, snaps[it]) for it in shown):
+    ax_u, ax_r = axes[:, j]
+    ax_u.plot(t, np.exp(-k_dec * t), "--", color=P.INK, lw=0.8)
+    ax_u.plot(t, snap["u"], color=P.BLUE, lw=1.1)
+    ax_u.plot(0, 1, "o", color=P.ORANGE, ms=3, clip_on=False, zorder=5)
+    P.label(ax_u, title=f"iteration {it}" if j < 3 else "after training", ylim=(-0.1, 1.15), yticks=[0, 1],
+            ylabel="$u$" if j == 0 else None)
+    residual_panel(ax_r, snap["r"], (-r_max, r_max))
+    P.label(ax_r, "$t$", title=f"loss {sci(snap['loss'])}", xticks=[0, 2], ylabel="residual" if j == 0 else None)
+save(fig, "pinn_training")
+
+# What does the network learn?  The decay PINN, t -> u_theta(t) (the network trained above), and the
+# Lorenz trajectory on which the neural ODE of notebook 13, section 6, is trained: from (1, 1, 1), 2000
+# RK4 steps of 0.01, as in the notebook, which adds observation noise 0.1 (left out here).
+fig, ax = P.panels(figsize=(2.1, 1.6))
+ax.plot(t, snaps[final]["u"], color=P.BLUE)
+ax.plot(0, 1, "o", color=P.ORANGE, ms=4, clip_on=False, zorder=5)
+P.label(ax, "$t$", "$u$", title=r"$t\mapsto u_\theta(t)$", xticks=[0, 1, 2], yticks=[0, 1], ylim=(-0.05, 1.1))
+save(fig, "learned_trajectory")
+
+SIGMA, RHO, BETA = 10.0, 28.0, 8.0 / 3.0
+lorenz = lambda x: np.array([SIGMA * (x[1] - x[0]), x[0] * (RHO - x[2]) - x[1], x[0] * x[1] - BETA * x[2]])
+state, h, path_lorenz = np.array([1.0, 1.0, 1.0]), 0.01, []
+for _ in range(2001):
+    path_lorenz.append(state)
+    k1 = lorenz(state)
+    k2 = lorenz(state + h / 2 * k1)
+    k3 = lorenz(state + h / 2 * k2)
+    k4 = lorenz(state + h * k3)
+    state = state + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+path_lorenz = np.array(path_lorenz)
+fig, ax = P.panels(figsize=(2.1, 1.6))
+ax.plot(path_lorenz[:, 0], path_lorenz[:, 2], color=P.GREY, lw=0.6)
+ax.plot(*path_lorenz[0, [0, 2]], "o", color=P.INK, ms=3)
+P.label(ax, "$x_1$", "$x_3$", title="one trajectory: the data")
+save(fig, "lorenz_data")
+
+# Figure 4 of notebook 13: the neural ODE integrated from a new initial condition, copied from the
+# notebook's saved output (it trains for a few minutes there).
+notebook13 = json.loads((ROOT / "notebooks" / "13_neuralodes.ipynb").read_text())
+cell = next(c for c in notebook13["cells"] if c["cell_type"] == "code" and "Neural ODE test" in "".join(c["source"]))
+png = next(o["data"]["image/png"] for o in cell["outputs"] if "image/png" in o.get("data", {}))
+(OUT / "lorenz_neural_ode.png").write_bytes(base64.b64decode(png))
+print("wrote lorenz_neural_ode (Figure 4 of notebook 13)")
+
 # ---------------------------------------------------------------------------------------
 # 3. PINNs for ODEs
 # ---------------------------------------------------------------------------------------
+# The equation u' = -k u prescribes a slope at every point; the initial condition picks one solution.
+fig, ax = P.panels(figsize=(2.2, 1.75))
+P.label(ax, "$t$", "$u$", xlim=(0, 2), ylim=(-0.4, 1.35), xticks=[0, 1, 2], yticks=[0, 1])
+tt, uu = np.meshgrid(np.linspace(0.1, 1.9, 10), np.linspace(-0.3, 1.25, 7))
+slope_marks(ax, tt.ravel(), uu.ravel(), -k_dec * uu.ravel(), color=P.GREY, lw=0.8)
+for u0 in (-0.35, 0.3, 0.6, 1.35):
+    ax.plot(t, u0 * np.exp(-k_dec * t), color=P.BLUE, alpha=0.35, lw=0.9)
+ax.plot(t, np.exp(-k_dec * t), color=P.INK, lw=1.4)
+ax.plot(0, 1, "o", color=P.ORANGE, ms=4, clip_on=False, zorder=5)
+save(fig, "slope_field")
+
 t = np.linspace(0, 2, 500)
 exact = np.exp(-2 * t)
 fig, axes = P.panels(3, figsize=(W, 1.45))
@@ -201,6 +438,20 @@ P.curves(axes[1], t, {"soft": np.abs(ev(nb["u_soft"], t) - exact),
 P.curves(axes[2], None, {"soft": nb["history_soft"], "hard": (nb["history_hard"], P.ORANGE)}, log="y",
          xlabel="iteration", title="loss", legend=False)
 save(fig, "decay")
+
+# Soft and hard constraints: six untrained networks of the architecture of the decay PINN (seeds 0 to 5).
+t = np.linspace(0, 2, 300)
+fig, (ax_s, ax_h) = P.panels(2, figsize=(W, 1.45), sharey=True)
+for s in range(6):
+    seed(s)
+    n_t = ev(mlp(1, 1, width=32, depth=2), t)
+    ax_s.plot(t, n_t, color=P.BLUE, lw=0.9, alpha=0.75)
+    ax_h.plot(t, 1 + t * n_t, color=P.BLUE, lw=0.9, alpha=0.75)
+for ax in (ax_s, ax_h):
+    ax.plot(0, 1, "o", color=P.ORANGE, ms=4, clip_on=False, zorder=5)
+P.label(ax_s, "$t$", "$u$", title=r"soft: $u_\theta=N_\theta(t)$", xticks=[0, 1, 2])
+P.label(ax_h, "$t$", title=r"hard: $u_\theta=1+t\,N_\theta(t)$", xticks=[0, 1, 2])
+save(fig, "soft_hard")
 
 t = np.linspace(0, 3, 1000)
 fig, (ax, ax_loss) = P.panels(2, figsize=(W, 1.35), ratios=(2.2, 1))
@@ -235,8 +486,40 @@ print(f"long horizon: one network {rel_l2(nb['u_single'], np.cos(omega * t_long)
       f"time marching {rel_l2(nb['u_march'], np.cos(omega * t_long)):.2e}")
 
 # ---------------------------------------------------------------------------------------
-# 4. The three classical PDEs in 1D
+# 4. PINNs for PDEs: the three classical equations in 1D
 # ---------------------------------------------------------------------------------------
+xg, tg = nb["xg"], nb["tg"]
+Xg, Tg = np.meshgrid(xg, tg)
+heat_exact, wave_exact = nb["heat_exact"], nb["wave_exact"]
+
+# Three equations, three characters, animated: the exact solutions for t from 0 to 1. The solutions at
+# t = 0, 0.25 and 0.5 stay behind, lighter for earlier times; the still is t = 1.
+xx = np.linspace(0, 1, 300)
+clock_times = np.linspace(0, 1, 41)
+fig, axes = P.panels(3, figsize=(W, 1.4), sharey=True)
+axes[0].plot(xx, np.sin(np.pi * xx), color=P.BLUE)
+P.label(axes[0], "$x$", "$u$", title="Poisson: equilibrium", xticks=[0, 1])
+evolving = []
+for ax, fn, title in ((axes[1], heat_exact, "heat: smoothing"), (axes[2], wave_exact, "wave: propagation")):
+    trails = [ax.plot(xx, fn(xx, tj), color=P.BLUE, alpha=alpha)[0] for tj, alpha in zip((0, 0.25, 0.5), (0.25, 0.5, 0.75))]
+    now, = ax.plot(xx, fn(xx, 1.0), color=P.BLUE)
+    P.label(ax, "$x$", title=title, xticks=[0, 1], ylim=(-1.6, 1.6))
+    evolving.append((fn, trails, now))
+clock = axes[1].text(0.5, -0.75, "", ha="center", va="center", fontsize=7.5, color=P.INK)
+axes[1].text(0.5, -1.3, "earlier $t$: lighter", ha="center", va="center", fontsize=6, color=P.NOTE)
+
+
+def draw_pdes(k):
+    tk = clock_times[k]
+    clock.set_text(f"$t={tk:.2f}$")
+    for fn, trails, now in evolving:
+        now.set_ydata(fn(xx, tk))
+        for trail, tj in zip(trails, (0, 0.25, 0.5)):
+            trail.set_visible(tj < tk - 1e-9)          # a solution stays behind once its time has passed
+
+
+save_animation(fig, "three_pdes", draw_pdes, len(clock_times), fps=10, poster=len(clock_times) - 1)
+
 nb["seed"](0)                              # the collocation points of the heat equation, sampled again
 x_r, t_r = torch.rand(1000, 1), torch.rand(1000, 1)
 x_0, t_b = torch.rand(200, 1), torch.rand(200, 1)
@@ -274,9 +557,41 @@ P.curves(axes[2], None, {"plain": nb["history_plain"], "Fourier": (nb["history_f
 save(fig, "spectral_bias")
 print(f"spectral bias: plain {rel_l2(ev(nb['u_plain'], x), u2(x)):.2e}, Fourier {rel_l2(ev(nb['u_ff'], x), u2(x)):.2e}")
 
-xg, tg = nb["xg"], nb["tg"]
-Xg, Tg = np.meshgrid(xg, tg)
-heat_exact, wave_exact = nb["heat_exact"], nb["wave_exact"]
+# Can a wrong solution get zero training loss?  The Poisson problem -u'' = pi^2 sin(pi x), u(0) = u(1) = 0,
+# its solution u = sin(pi x), and the candidate u~ = u + 0.2 sin(8 pi x): it meets both boundary conditions,
+# and its residual -u~'' - pi^2 sin(pi x) = 0.2 (8 pi)^2 sin(8 pi x) vanishes at the nine points x_j = j/8.
+# Two formulas, no network.
+xz = np.linspace(0, 1, 4001)
+x_j, x_mid = np.arange(9) / 8, (np.arange(8) + 0.5) / 8
+u_exact = lambda x: np.sin(np.pi * x)
+u_wrong = lambda x: np.sin(np.pi * x) + 0.2 * np.sin(8 * np.pi * x)
+r_wrong = lambda x: 0.2 * (8 * np.pi) ** 2 * np.sin(8 * np.pi * x)
+
+
+def candidates(ax, legend):
+    ax.plot(xz, u_exact(xz), "--", color=P.INK, lw=1, label="exact $u$")
+    ax.plot(xz, u_wrong(xz), color=P.BLUE, lw=1.2, label=r"candidate $\tilde u$")
+    ax.plot(x_j, u_wrong(x_j), "o", color=P.ORANGE, ms=4, zorder=5, label="training points $x_j=j/8$")
+    P.label(ax, ylabel="$u$", ylim=(-0.3, 1.6), yticks=[0, 1], legend=legend)
+
+
+fig, ax = P.panels(figsize=(W, 1.75))
+candidates(ax, dict(fontsize=6.5, ncol=3, loc="upper center"))
+ax.set_xlabel("$x$")
+save(fig, "zero_loss")
+
+fig, (ax_u, ax_r) = P.panels(1, 2, figsize=(W, 2.5), sharex=True)
+candidates(ax_u, False)
+ax_r.axhline(0, color=P.RULE, lw=0.8)
+ax_r.plot(xz, r_wrong(xz), color=P.BLUE, lw=1.2)
+ax_r.plot(x_j, r_wrong(x_j), "o", color=P.ORANGE, ms=4, zorder=5)
+ax_r.plot(x_mid, r_wrong(x_mid), "o", color=P.INK, ms=3, zorder=5)
+P.label(ax_r, "$x$", r"$\tilde r$", title=r"residual $\tilde r=-\tilde u''-\pi^2\sin(\pi x)=0.2\,(8\pi)^2\sin(8\pi x)$",
+        yticks=[-100, 0, 100])
+save(fig, "zero_loss_residual")
+print(f"zero training loss: max |residual| at the nine points {np.abs(r_wrong(x_j)).max():.1e}, "
+      f"halfway between {np.abs(r_wrong(x_mid)).min():.1f}; relative L2 error {rel_l2(u_wrong(xz), u_exact(xz)):.3f}")
+
 for name, fn, times in (("heat_exact", heat_exact, (0, 0.1, 0.3, 1.0)), ("wave_exact", wave_exact, (0, 0.25, 0.5, 1.0))):
     fig, ax = P.panels(figsize=(2.1, 1.75))
     for j, tj in enumerate(times):
@@ -312,6 +627,27 @@ P.label(ax_a, "iteration", title=r"estimate of $\alpha$")
 save(fig, "inverse_heat")
 print(f"inverse heat: alpha = {float(np.exp(nb['log_alpha'].item())):.4f}")
 
+# Where would you put one temperature sensor?  A simplified experiment with a known initial profile:
+# u = sin(pi x) exp(-alpha pi^2 t), alpha = 0.1, observed for t in [0, 2], and its sensitivity to alpha,
+# |du/dalpha| = pi^2 t sin(pi x) exp(-alpha pi^2 t): zero at x = 0, 1 and at t = 0, largest at
+# x = 1/2 and t = 1/(alpha pi^2).
+alpha_s = 0.1
+x_s, t_s = np.linspace(0, 1, 201), np.linspace(0, 2, 201)
+X_s, T_s = np.meshgrid(x_s, t_s)
+t_best = 1 / (alpha_s * np.pi ** 2)
+for name, values, title, cmap in (
+        ("sensor_field", np.sin(np.pi * X_s) * np.exp(-alpha_s * np.pi ** 2 * T_s), "$u(x,t)$", "Blues"),
+        ("sensor_sensitivity", np.pi ** 2 * T_s * np.sin(np.pi * X_s) * np.exp(-alpha_s * np.pi ** 2 * T_s),
+         r"$|\partial u/\partial\alpha|$", "Oranges")):
+    fig, ax = P.panels(figsize=(2.3, 1.9))
+    field(ax, x_s, t_s, values, title, cmap=cmap, signed=False)
+    ax.set(xticks=[0, 0.5, 1], yticks=[0, 1, 2])
+    if name == "sensor_sensitivity":
+        ax.plot(0.5, t_best, "*", color=P.INK, ms=9)
+    save(fig, name)
+print(f"sensor: best x = 0.5, best t = 1/(alpha pi^2) = {t_best:.2f}, "
+      f"largest |du/dalpha| = 1/(alpha e) = {1 / (alpha_s * np.e):.2f}")
+
 # ---------------------------------------------------------------------------------------
 # 5. More dimensions and finite elements
 # ---------------------------------------------------------------------------------------
@@ -337,6 +673,27 @@ for ax, values, title in ((axes[1], nb["U_L"], "FEM reference"), (axes[2], np.ab
     P.label(ax, title=title, equal=True, xticks=[-1, 0, 1], yticks=[-1, 0, 1])
 save(fig, "lshape")
 
+# The curse of dimensionality: a grid with 10 points per direction in d = 1, 2, 3.
+s = np.linspace(0, 1, 10)
+fig = plt.figure(figsize=(W, 1.45))
+ax1, ax2 = fig.add_subplot(1, 3, 1), fig.add_subplot(1, 3, 2)
+ax3 = fig.add_subplot(1, 3, 3, projection="3d")
+ax1.plot(s, 0 * s, "o", ms=2.5, color=P.BLUE)
+ax1.axhline(0, color=P.RULE, lw=0.8, zorder=0)
+P.label(ax1, title="$d=1$: $10$ points", xticks=[0, 1], yticks=[], ylim=(-1, 1), xlim=(-0.05, 1.05))
+ax1.spines["left"].set_visible(False)
+ax1.set_box_aspect(1)
+X2, Y2 = np.meshgrid(s, s)
+ax2.plot(X2.ravel(), Y2.ravel(), "o", ms=1.5, color=P.BLUE)
+P.label(ax2, title="$d=2$: $10^2$ points", equal=True, xticks=[0, 1], yticks=[0, 1])
+X3, Y3, Z3 = np.meshgrid(s, s, s)
+ax3.scatter(X3.ravel(), Y3.ravel(), Z3.ravel(), s=0.8, color=P.BLUE, depthshade=True, lw=0)
+ax3.set_title("$d=3$: $10^3$ points", y=0.98)
+ax3.set_box_aspect((1, 1, 1))
+ax3.set_axis_off()
+ax3.view_init(elev=20, azim=-55)
+save(fig, "curse")
+
 x_fine = np.linspace(0, 1, 4001)
 fig, (ax, ax_conv) = P.panels(2, figsize=(W, 1.55))
 x6, U6 = nb["x6"], nb["U6"]
@@ -348,6 +705,22 @@ P.label(ax, "$x$", title="hats $\\times$ coefficients", legend=dict(fontsize=6, 
 P.curves(ax_conv, nb["sizes"], {"FEM": nb["fem_errors"], "$h^2$": (np.array(nb["sizes"]) ** 2, {"color": P.GREY, "ls": "--"})},
          log="xy", xlabel="mesh size $h$", title="relative error", legend=dict(fontsize=6))
 save(fig, "hats")
+
+# One hat function on a triangle mesh: 1 at its node, 0 at all the others, linear on each triangle.
+points, triangles = nb["mesh_square"](6)
+node = np.argmin(np.hypot(points[:, 0] - 0.5, points[:, 1] - 0.5))
+fig = plt.figure(figsize=(1.9, 1.65))
+ax = fig.add_subplot(projection="3d")
+for triangle in triangles:
+    corners = points[np.r_[triangle, triangle[0]]]
+    ax.plot(corners[:, 0], corners[:, 1], 0 * corners[:, 0], color=P.RULE, lw=0.4)
+support = triangles[(triangles == node).any(axis=1)]
+ax.plot_trisurf(points[:, 0], points[:, 1], (np.arange(len(points)) == node).astype(float), triangles=support,
+                color=P.BLUE, alpha=0.8, edgecolor=P.BLUE, lw=0.3)
+ax.set_box_aspect((1, 1, 0.55), zoom=1.45)
+ax.set_axis_off()
+ax.view_init(elev=28, azim=-60)
+save(fig, "hat_2d")
 
 points, triangles = nb["mesh_square"](12)
 U = nb["fem_2d"](points, triangles, nb["f_2d"])

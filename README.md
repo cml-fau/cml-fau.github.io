@@ -140,8 +140,9 @@ Lecture slides go in [`lectures/`](lectures/), one folder per lecture
 `02_universal_approximation_and_optimization/`, `03_the_training_loop/`,
 `04_the_training_loop_ii/`, `05_self_attention_and_transformers/`,
 `06_neural_ode_pde_solvers/`); each holds
-the `.tex`, the compiled `.pdf` and its `images/`, and the first one a small `videos/` folder with
-the clips of the lecture that have no public source. Presentations from previous years are in
+the `.tex`, the compiled `.pdf` and its `images/`; the first one also has a small `videos/` folder with
+the clips of the lecture that have no public source, and lecture 06 one with the GIFs of the
+animations on its slides. Presentations from previous years are in
 [`presentations/`](presentations/).
 
 ## Installation and Running the notebooks

@@ -20,12 +20,14 @@
 \usepackage{tabularx}
 \usepackage{colortbl}
 \usepackage{xurl}
+\usepackage{animate}
 \definecolor{codebg}{RGB}{245,245,245}
 \definecolor{codeframe}{RGB}{180,180,180}
 \definecolor{boxbg}{RGB}{235,245,255}
 \definecolor{boxframe}{RGB}{70,130,180}
 \definecolor{ctrl}{HTML}{EB6834}   % P.ORANGE, as in the figures
 \definecolor{net}{HTML}{2A78D6}    % P.BLUE: the network, as in the figures
+\definecolor{aqua}{HTML}{1BAF7A}   % P.AQUA: the boundary points, as in the figures
 
 \lstdefinestyle{pytorch}{
   language=Python,
@@ -58,6 +60,7 @@
 \newcommand{\Loss}{\mathcal{L}}
 \newcommand{\ctrl}[1]{\textcolor{ctrl}{#1}}
 \newcommand{\nett}[1]{\textcolor{net}{#1}}
+\newcommand{\bdry}[1]{\textcolor{aqua}{#1}}
 \DeclareMathOperator{\erf}{erf}
 
 % --- Boxes: definitions and theorems, assumptions, the message of a slide ----
@@ -83,6 +86,30 @@
       at ([xshift=5mm, yshift=1.1mm] current page.south west) {Notebook #1};
   \end{tikzpicture}}
 
+% --- Diagrams -----------------------------------------------------------------
+\tikzset{
+  st/.style={draw=boxframe, fill=boxbg, rounded corners=2pt, align=center,
+             minimum width=1.9cm, minimum height=0.95cm, inner sep=2pt},
+  ar/.style={->, >=Stealth, boxframe, line width=0.7pt},
+}
+
+% --- Figures and animations ---------------------------------------------------
+% \wide: the paper width less 4 mm on each side, for figures that may reach into the margins.
+% \bigfig[height]{file}: a figure as large as the slide allows, centred: at most \wide wide and
+% at most <height> high.
+\newcommand{\wide}{\dimexpr\paperwidth-8mm\relax}
+\newcommand{\bigfig}[2][0.5\textheight]{%
+  \par\noindent\makebox[\linewidth][c]{\includegraphics[width=\wide, height=#1, keepaspectratio]{#2}}\par}
+% \anim[size]{name}{frame rate}{still}{caption}: the frames of images/<name>.pdf, one per page,
+% played in a loop as soon as the slide opens, in Acrobat Reader, Okular, Foxit, PDF-XChange and
+% PDF.js (Firefox).  Other viewers, and print, show frame <still>, counted from 0.  <size> are the
+% size keys of \animategraphics (default: the line width).  The link after the caption opens the
+% same animation, videos/<name>.gif, on the course website.  make_figures.py writes both files.
+\newcommand{\anim}[5][width=\linewidth]{%
+  \par\noindent\makebox[\linewidth][c]{\animategraphics[#1, keepaspectratio, poster=#4, autoplay, loop]{#3}{#2}{}{}}\par
+  {\scriptsize\color{black!60}#5\quad
+   \href{https://cml-fau.github.io/lectures/06_neural_ode_pde_solvers/videos/#2.gif}{$\blacktriangleright$\ animation}\par}}
+
 % --- The road map: the five parts of the lecture ----------------------------
 % It opens the lecture and is drawn on every section page with that section's box highlighted.
 \tikzset{on/.style={draw=ctrl, fill=ctrl!14, line width=0.9pt}}
@@ -95,7 +122,7 @@
   \node[st, #2] (b) at (2.6,0)  {\textbf{2. Residuals}\\[1pt] $\Nop[u_\theta]-f$};
   \node[st, #3] (c) at (5.2,0)  {\textbf{3. ODEs}\\[1pt] $u'=-k\,u$};
   \node[st, #4] (d) at (7.8,0)  {\textbf{4. PDEs in 1D}\\[1pt] Laplace, heat, wave};
-  \node[st, #5] (e) at (10.4,0) {\textbf{5. Beyond 1D}\\[1pt] 2D, FEM};
+  \node[st, #5] (e) at (10.4,0) {\textbf{5. Higher dim.}\\[1pt] and limitations};
   \draw[ar] (a) -- (b);
   \draw[ar] (b) -- (c);
   \draw[ar] (c) -- (d);
@@ -415,9 +442,35 @@
 
 % Every number on the slides is printed by make_figures.py, which runs the code cells of
 % notebooks/13b_neural_ode_pde_solvers.ipynb as they are (same code, same seeds) before it
-% draws the figures.  Errors are reproducible.  Training times are those of the run of
+% draws the figures.  Errors are reproducible on one machine; another machine changes them in the
+% second digit (floating point), so the figures of trained networks are kept from the run whose
+% numbers the slides quote.  Training times are those of the run of
 % 1 December 2026 on a laptop-class CPU with torch.set_num_threads(1); they vary by about 10%
 % from run to run (FEM against PINN in 2D: 240 to 310 times faster in six runs).
+
+% =========================================================================
+\begin{frame}{Why scientific machine learning?}
+\centering
+\begin{tikzpicture}[font=\small]
+  \path[use as bounding box] (-4.1,-2.05) rectangle (4.1,2.05);
+  \fill[net!12] (-1.25,0) circle (2);
+  \node[align=center] at (-2.05,0) {\textbf{physics}\\[2pt] ODEs, PDEs\\[5pt]
+    \scriptsize\color{black!60} reliable, but\\[-1pt] \scriptsize\color{black!60} needs every\\[-1pt]
+    \scriptsize\color{black!60} parameter};
+  \fill[ctrl!12] (1.25,0) circle (2);
+  \node[align=center] at (2.05,0) {\textbf{data}\\[2pt] measurements\\[5pt]
+    \scriptsize\color{black!60} flexible, but\\[-1pt] \scriptsize\color{black!60} needs a lot\\[-1pt]
+    \scriptsize\color{black!60} of it};
+  \begin{scope}
+    \clip (-1.25,0) circle (2);
+    \fill[asmframe!35] (1.25,0) circle (2);
+  \end{scope}
+  \node[align=center, font=\footnotesize\bfseries] at (0,0) {scientific\\ML};
+\end{tikzpicture}
+
+\takeaway{Today: neural networks that obey differential equations.}
+\end{frame}
+
 
 % =========================================================================
 \begin{frame}{Plan of the lecture}
@@ -426,7 +479,7 @@
 \item Approximating solutions to differential equations
 \item Physics-informed neural networks for ODEs
 \item Physics-informed neural networks for PDEs
-\item More dimensions and the finite element method
+\item Higher dimensions and limitations
 \end{enumerate}
 
 \bigskip
@@ -445,19 +498,39 @@ Notebook \textbf{13b} complements the lecture with code and exercises.
 
 % =========================================================================
 \begin{frame}{The approximation problem}
-Given $g$, find $f$ in a family $\mathcal F$ with $\|g-f\|<\varepsilon$.
+\begin{columns}[c]
+\begin{column}{0.38\textwidth}
+\begin{itemize}
+\setlength{\itemsep}{6pt}
+\item a target function $g$
+\item a tolerance $\varepsilon>0$
+\item find $f$ in a family $\mathcal F$ with
+\[
+\|g-f\|_\infty<\varepsilon
+\]
+\end{itemize}
+\end{column}
+\begin{column}{0.6\textwidth}
+\anim{approximation}{1.5}{4}{$\mathcal F$: polynomials of degree $0,\dots,8$}
+\end{column}
+\end{columns}
+\takeaway{Which family $\mathcal F$?}
+\nbref{13b \S1}
+\end{frame}
 
-\medskip
+
+% =========================================================================
+\begin{frame}{Four families}
 \footnotesize
-\renewcommand{\arraystretch}{1.5}
+\renewcommand{\arraystretch}{1.6}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X l l@{}}
 \toprule
 \textbf{Family} & \textbf{Model $f(x)$} & \textbf{\nett{Building blocks}} \\
 \midrule
-polynomials \citep{weierstrass1885} & $\sum_k a_k\,x^k$ & fixed \\
-Fourier series & $\sum_k a_k\,e^{ikx}$ & fixed \\
-hat functions, FEM \citep{courant1943} & $\sum_j U_j\,\varphi_j(x)$ & fixed \\
-\rowcolor{ctrl!10} neural networks \citep{cybenko1989} & $\sum_i c_i\,\sigma(w_ix+b_i)$ & \alert{learned} \\
+polynomials \citep{weierstrass1885} & $\sum_k a_k\,x^k$ & fixed \\ 
+Fourier series & $\sum_k a_k\,e^{ikx}$ & fixed \\ 
+hat functions, FEM \citep{courant1943} & $\sum_j U_j\,\varphi_j(x)$ & fixed \\ 
+\leavevmode\alert{neural networks} \citep{cybenko1989} & $\sum_i c_i\,\sigma(\nett{w_i}x+\nett{b_i})$ & \alert{learned} \\
 \bottomrule
 \end{tabularx}
 \takeaway{The last family is special: its \nett{building blocks} move.}
@@ -469,6 +542,7 @@ hat functions, FEM \citep{courant1943} & $\sum_j U_j\,\varphi_j(x)$ & fixed \\
 \begin{frame}{Deep networks}
 \begin{columns}[c]
 \begin{column}{0.5\textwidth}
+%
 \[
 u_\theta=A_L\circ\sigma\circ A_{L-1}\circ\cdots\circ\sigma\circ A_1
 \]
@@ -515,33 +589,26 @@ Let $\sigma$ be continuous and \alert{not a polynomial}. For every continuous $g
 \max_{x\in K}\,|g(x)-u_\theta(x)|<\varepsilon .
 \]
 \end{mathbox}
-\begin{itemize}
-\item sigmoid \citep{cybenko1989}
-\item any squashing function \citep{hornik1989}
-\item any non-polynomial $\sigma$, ReLU included \citep{leshno1993}
-\end{itemize}
+\medskip
+\centering
+\begin{tikzpicture}[font=\scriptsize, x=1cm,
+    st/.style={draw=boxframe, fill=boxbg, rounded corners=2pt, align=center,
+               minimum width=2.9cm, minimum height=0.85cm, inner sep=2pt}]
+  \node[st] (a) at (0,0) {sigmoid\\ \citep{cybenko1989}};
+  \node[st] (b) at (3.6,0) {any bounded,\\ increasing $\sigma$ \citep{hornik1989}};
+  \node[st, on] (c) at (7.2,0) {any non-polynomial $\sigma$,\\ ReLU included \citep{leshno1993}};
+  \draw[ar] (a) -- (b);
+  \draw[ar] (b) -- (c);
+\end{tikzpicture}
+\raggedright
 \takeaway{Neural networks can approximate every continuous function.}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{Why it works: bumps}
-\begin{center}
-\includegraphics[width=\textwidth]{bumps.pdf}
-\end{center}
-\begin{itemize}
-\item two steep neurons: one bump, $\sigma(k(x-a))-\sigma(k(x-b))\approx\mathbf 1_{[a,b]}$
-\item many bumps: a staircase that follows $g$
-\item error $\sim 1/m$: \alert{density, not efficiency}
-\end{itemize}
-\nbref{13b \S1.1}
 \end{frame}
 
 
 % =========================================================================
 \begin{frame}{What the theorem does not say}
 \begin{columns}[T]
-\begin{column}{0.32\textwidth}
+\begin{column}{0.46\textwidth}
 \begin{mathbox}[equal height group=uat]{How many neurons?}
 \footnotesize
 \begin{itemize}
@@ -550,21 +617,12 @@ Let $\sigma$ be continuous and \alert{not a polynomial}. For every continuous $g
 \end{itemize}
 \end{mathbox}
 \end{column}
-\begin{column}{0.32\textwidth}
+\begin{column}{0.46\textwidth}
 \begin{mathbox}[equal height group=uat]{How to find $\theta$?}
 \footnotesize
 \begin{itemize}
 \item existence only
 \item training is non-convex
-\end{itemize}
-\end{mathbox}
-\end{column}
-\begin{column}{0.32\textwidth}
-\begin{mathbox}[equal height group=uat]{Generalization?}
-\footnotesize
-\begin{itemize}
-\item only on $K$
-\item needs enough data or points
 \end{itemize}
 \end{mathbox}
 \end{column}
@@ -575,16 +633,29 @@ Let $\sigma$ be continuous and \alert{not a polynomial}. For every continuous $g
 
 % =========================================================================
 \begin{frame}{Training is optimization}
+Training data, $M$ samples of $g$:\quad
+$\mathcal D=\{(x_j,y_j)\}_{j=1}^M$,\quad $y_j=g(x_j)$.
+
+\medskip
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
 \begin{itemize}
-\item Loss on data points:
+\item a loss on $\mathcal D$:
 \[
 \Loss(\theta)=\frac1M\sum_{j=1}^M\big|u_\theta(x_j)-y_j\big|^2
 \]
-\item Gradient descent: $\theta_{k+1}=\theta_k-\eta\,\nabla_\theta\Loss(\theta_k)$
-\item \alert{Adam}: adaptive steps, a robust start
-\item \alert{L-BFGS}: quasi-Newton, the last digits
+\item gradient descent:
+\[
+\theta_{k+1}=\theta_k-\eta\,\nabla_\theta\Loss(\theta_k)
+\]
+\item \alert{Adam} to start, \alert{L-BFGS} for the last digits
 \end{itemize}
-\takeaway{Non-convex: no guarantee of a global minimum.}
+\end{column}
+\begin{column}{0.54\textwidth}
+\anim{landscape}{6}{30}{a toy loss with one parameter}
+\end{column}
+\end{columns}
+\takeaway{Non-convex: where you end depends on where you start.}
 \end{frame}
 
 
@@ -592,75 +663,54 @@ Let $\sigma$ be continuous and \alert{not a polynomial}. For every continuous $g
 \section{Approximating solutions to differential equations}
 
 % =========================================================================
-\begin{frame}{Everything is a function}
-\footnotesize
-\renewcommand{\arraystretch}{1.6}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X l l@{}}
-\toprule
-\textbf{Problem} & \textbf{Unknown} & \textbf{Condition} \\
-\midrule
-data fit & $u(x)$ & $u(x_j)\approx y_j$ \\
-integral & $F(x)$ & $F'=f,\ F(0)=0$ \\
-ODE & $u(t)$ & $u'=g(t,u)$ \\
-PDE & $u(x,t)$ & $u_t=\alpha\,u_{xx}$ \\
-parameter family & $u(x;p)$ & for all $p$ \\
-operator & $f\mapsto u$ & for all $f$ \\
-\bottomrule
-\end{tabularx}
-\takeaway{Unknown function $\to$ network. Condition $\to$ loss.}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{Two ways to train a network}
-\begin{columns}[T]
-\begin{column}{0.49\textwidth}
-\begin{mathbox}[assumption, equal height group=train]{Supervised: data}
-\[
-\min_\theta\ \sum_j\big|u_\theta(x_j)-u_j\big|^2
-\]
-\footnotesize
-\begin{itemize}
-\item needs values of the solution
-\end{itemize}
-\end{mathbox}
-\end{column}
-\begin{column}{0.49\textwidth}
-\begin{mathbox}[equal height group=train]{Physics-informed: equation}
-\[
-\min_\theta\ \sum_i\big|\Nop[u_\theta](x_i)-f(x_i)\big|^2
-\]
-\footnotesize
-\begin{itemize}
-\item needs \alert{only the equation}
-\end{itemize}
-\end{mathbox}
-\end{column}
-\end{columns}
-\takeaway{Best of both: the equation everywhere, plus a few measurements.}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{An integral is an ODE}
+\begin{frame}{Learning from data}
 \begin{columns}[c]
 \begin{column}{0.5\textwidth}
+\alert{A model}: a drug in the blood. Its concentration $u(t)$ is eliminated at a rate proportional to itself:
 \[
-I=\int_0^2e^{-x^2}\,dx\ =\ ?
+u'(t)=-k\,u(t),\qquad u(0)=1.
 \]
-\begin{itemize}
-\item solve $F'=e^{-x^2}$, $F(0)=0$
-\item then $I=F(2)$
-\item \alert{hard constraint}: $F_\theta(x)=x\,N_\theta(x)$
-\item loss: $\frac1N\sum_i\big(F_\theta'(x_i)-e^{-x_i^2}\big)^2$
-\end{itemize}
+\alert{Assume} the process follows this ODE, and we have \alert{data}: samples $u_j$ at times $t_j$.
 \end{column}
 \begin{column}{0.48\textwidth}
-\includegraphics[width=\linewidth]{integral.pdf}
+\includegraphics[width=\linewidth, height=38mm, keepaspectratio]{ode_data.pdf}
 \end{column}
 \end{columns}
-\takeaway{Relative error $3.2\cdot10^{-6}$, and the whole antiderivative $\tfrac{\sqrt\pi}{2}\erf$ for free.}
-\nbref{13b \S2.1}
+
+\medskip
+\begin{mathbox}[assumption]{First approach: supervised learning from the data}
+\[
+\min_\theta\ \sum_j\big|u_\theta(t_j)-u_j\big|^2
+\]
+\end{mathbox}
+\takeaway{It needs values of the solution.}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{Learning from the equation}
+\alert{\large What if we don't have data?}
+
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+We still have the model:
+\[
+u'(t)=-k\,u(t),\qquad \ctrl{u(0)=1}.
+\]
+It prescribes the slope at every point.
+\end{column}
+\begin{column}{0.48\textwidth}
+\includegraphics[width=\linewidth, height=38mm, keepaspectratio]{ode_slopes.pdf}
+\end{column}
+\end{columns}
+
+\begin{mathbox}{Second approach: physics-informed learning from the equation}
+\[
+\min_\theta\ \int_0^T\big|u_\theta'(t)+k\,u_\theta(t)\big|^2\,dt+\ctrl{\big|u_\theta(0)-1\big|^2}
+\]
+\end{mathbox}
+\small It needs \alert{only the equation} and its \ctrl{initial value}.
+\takeaway{Best of both: the equation everywhere, plus a few measurements.}
 \end{frame}
 
 
@@ -672,14 +722,13 @@ For an equation $\Nop[u]=f$, the residual of a network $u_\theta$ is
 r_\theta(x)=\Nop[u_\theta](x)-f(x).
 \]
 \end{mathbox}
-\[
-\Nop[u]=f\quad\longrightarrow\quad r_\theta\quad\longrightarrow\quad\min_\theta\ \frac1N\sum_{i=1}^N r_\theta(x_i)^2
-\]
 \begin{itemize}
-\item $r_\theta\equiv0$ + boundary conditions $\Rightarrow$ $u_\theta$ solves the equation
-\item the points $x_i$: \alert{collocation points}
+\setlength{\itemsep}{4pt}
+\item here $r_\theta=u_\theta'+k\,u_\theta$
+\item nonzero where $u_\theta$ breaks the equation
+\item in practice the integral $\int_0^T r_\theta^2\,dt$ becomes a mean over \alert{collocation points} $t_i$: $\frac1N\sum_i r_\theta(t_i)^2$
 \end{itemize}
-\takeaway{Turn the equation into a loss.}
+\takeaway{$r_\theta\equiv0$ + conditions $\Rightarrow$ $u_\theta$ solves the equation: \alert{turn the equation into a loss}.}
 \end{frame}
 
 
@@ -688,18 +737,17 @@ r_\theta(x)=\Nop[u_\theta](x)-f(x).
 
 % =========================================================================
 \begin{frame}{A short history}
-\footnotesize
 \begin{center}
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[x=1.75cm, every node/.style={font=\footnotesize}]
   \draw[gray, line width=0.8pt] (-0.6,0) -- (5.6,0);
   \foreach \x/\yr/\txt/\anc/\dy/\c in {
-     0/1994/{networks\\for PDEs}/south/0.15/boxframe,
-     1/1998/{trial\\solutions}/north/-0.15/boxframe,
-     2/2018/{Deep Ritz,\\DGM}/south/0.15/boxframe,
-     3/2019/{\textcolor{ctrl}{PINNs}}/north/-0.15/ctrl,
-     4/2021/{physics-\\informed ML}/south/0.15/boxframe,
-     5/2024/{PINNs\\vs.\ FEM}/north/-0.15/boxframe}
+     0/1994/{networks\\for PDEs \citep{dissanayake1994}}/south/0.15/boxframe,
+     1/1998/{trial\\solutions \citep{lagaris1998}}/north/-0.15/boxframe,
+     2/2018/{Deep Ritz \citep{e2018},\\DGM \citep{sirignano2018}}/south/0.15/boxframe,
+     3/2019/{\textcolor{ctrl}{PINNs} \citep{raissi2019}}/north/-0.15/ctrl,
+     4/2021/{physics-\\informed ML \citep{karniadakis2021}}/south/0.15/boxframe,
+     5/2024/{PINNs\\vs.\ FEM \citep{grossmann2024}}/north/-0.15/boxframe}
   {
     \fill[\c] (\x,0) circle (2.5pt);
     \node[anchor=\anc, align=center] at (\x,\dy) {\textbf{\yr}\\\txt};
@@ -708,28 +756,36 @@ r_\theta(x)=\Nop[u_\theta](x)-f(x).
 \end{center}
 
 \medskip
-\small
 \begin{itemize}
-\item 1990s: the idea \citep{dissanayake1994,lagaris1998}
-\item 2018--19: the deep-learning revival \citep{e2018,sirignano2018,raissi2019}
-\item 2021--24: reviews, and honest comparisons \citep{karniadakis2021,grossmann2024}
-\item why now: GPUs, automatic differentiation
+\item 1990s: the idea
+\item 2018--19: the deep-learning revival
+\item 2021--24: reviews, and honest comparisons
 \end{itemize}
+\takeaway{Why now: GPUs and automatic differentiation.}
 \end{frame}
 
 
 % =========================================================================
 \begin{frame}{Model problem: exponential decay}
+\begin{columns}[c]
+\begin{column}{0.42\textwidth}
 \[
-u'(t)=-k\,u(t),\qquad u(0)=1\qquad\Longrightarrow\qquad \ctrl{u(t)=e^{-kt}}
+u'(t)=-k\,u(t),\qquad \ctrl{u(0)=1}
 \]
 \begin{itemize}
-\item radioactive decay
-\item Newton's law of cooling
-\item drug clearance
+\setlength{\itemsep}{4pt}
+\item the equation fixes the \alert{slope} at every point
+\item many curves follow the slopes
+\item \ctrl{$u(0)=1$} picks one:\\ $u(t)=e^{-kt}$
 \end{itemize}
+
 \medskip
-Here $k=2$, $t\in[0,2]$.
+\scriptsize radioactive decay, cooling, drug clearance;\\ here $k=2$, $t\in[0,2]$
+\end{column}
+\begin{column}{0.56\textwidth}
+\includegraphics[width=\linewidth]{slope_field.pdf}
+\end{column}
+\end{columns}
 \takeaway{The exact solution is known: we can measure the error.}
 \nbref{13b \S3.1}
 \end{frame}
@@ -738,12 +794,12 @@ Here $k=2$, $t\in[0,2]$.
 % =========================================================================
 \begin{frame}{The PINN recipe}
 \begin{enumerate}
-\setlength{\itemsep}{4pt}
+\setlength{\itemsep}{6pt}
 \item \alert{Network} $u_\theta(t)$ as the unknown
 \item \alert{Collocation points} $t_1,\dots,t_N\in[0,T]$
-\item \alert{Residual} by autodiff: $r_i=u_\theta'(t_i)+k\,u_\theta(t_i)$
-\item \alert{Loss}: mean of $r_i^2$ + initial-condition mismatch
-\item \alert{Minimize} over $\theta$: Adam, then L-BFGS
+\item \alert{Residual} by autodiff: $u_\theta'(t_i)+k\,u_\theta(t_i)$
+\item \alert{Loss}: mean of the squares + initial-condition mismatch
+\item \alert{Minimize} over $\theta$, and repeat
 \end{enumerate}
 \takeaway{No solution data: only the equation and its initial condition.}
 \nbref{13b \S3}
@@ -760,69 +816,56 @@ Here $k=2$, $t\in[0,2]$.
 \]
 \end{mathbox}
 \begin{itemize}
-\item $\Loss=0$ $\Leftrightarrow$ the equation holds at the points
-\item derivatives: exact, by autodiff
-\item points: anywhere, no mesh
+\setlength{\itemsep}{4pt}
+\item without the second term: $u\equiv0$ has zero loss, a \alert{trap}
+\item $\Loss=0$ $\Leftrightarrow$ the equation holds at the points, and $u_\theta(0)=1$
+\item derivatives: exact, by autodiff; points: anywhere, no mesh
 \end{itemize}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{A PINN as a loop}
-\centering
-\begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize, >=Stealth,
-    st/.style={draw=boxframe, fill=boxbg, rounded corners=2pt, align=center,
-               minimum width=1.9cm, minimum height=0.95cm, inner sep=2pt},
-    ar/.style={->, boxframe, line width=0.7pt}]
-  \node[st] (t) at (0,0) {\textbf{input}\\[1pt] $t$};
-  \node[st, draw=net, fill=net!12] (n) at (2.35,0) {\textbf{network}\\[1pt] $N_\theta$};
-  \node[st] (u) at (4.7,0) {\textbf{output}\\[1pt] $u_\theta(t)$};
-  \node[st] (d) at (7.05,0) {\textbf{autodiff}\\[1pt] $u_\theta'(t)$};
-  \node[st, minimum width=4.25cm] (r) at (5.875,-2.0) {\textbf{residual + initial condition}\\[1pt] $u_\theta'+k\,u_\theta$,\quad $u_\theta(0)-1$};
-  \node[st, on] (l) at (2.35,-2.0) {\textbf{loss}\\[1pt] $\Loss(\theta)$};
-  \node[st] (o) at (0,-2.0) {\textbf{optimizer}\\[1pt] Adam, L-BFGS};
-  \draw[ar] (t) -- (n);
-  \draw[ar] (n) -- (u);
-  \draw[ar] (u) -- (d);
-  \draw[ar] (d) -- (d |- r.north);
-  \draw[ar] (r) -- (l);
-  \draw[ar] (l) -- (o);
-  \draw[ar, ctrl, line width=0.9pt] (o.north) -- ++(0,0.55) -| node[pos=0.25, above, text=black!70] {update $\theta$} (n.south);
-\end{tikzpicture}
-\takeaway{Forward pass, derivatives, residual, loss, update: repeat.}
 \end{frame}
 
 
 % =========================================================================
 \begin{frame}[fragile]{In code}
 \begin{lstlisting}
-u = mlp(1, 1, width=32, depth=2)                 # the network u_theta(t)
-t = torch.linspace(0, 2, 64).reshape(-1, 1).requires_grad_(True)
-
-def loss():
-    r = D(u(t), t) + k * u(t)                    # residual u' + k u
-    ic = u(torch.zeros(1, 1)) - 1                # initial condition
-    return (r ** 2).mean() + (ic ** 2).mean()
-
-train(u.parameters(), loss)                      # Adam, then L-BFGS
+u = mlp(1, 1, width=32, depth=2)               # 1. network
+t = torch.linspace(0, 2, 64).reshape(-1, 1)    # 2. points
+t.requires_grad_(True)                         #    (we differentiate in t)
 \end{lstlisting}
-\begin{itemize}
-\item \texttt{D(u, t)}: $\partial u/\partial t$ by autodiff
-\item \texttt{train}: Adam, then L-BFGS
-\end{itemize}
+\begin{lstlisting}
+def loss():
+    r = D(u(t), t) + k * u(t)                  # 3. residual u' + k u
+    ic = u(torch.zeros(1, 1)) - 1              #    initial condition
+    return (r ** 2).mean() + (ic ** 2).mean()  # 4. loss
+\end{lstlisting}
+\begin{lstlisting}
+train(u.parameters(), loss)                    # 5. Adam, then L-BFGS
+\end{lstlisting}
+\small \texttt{D(u, t)}: $\partial u/\partial t$ by autodiff
 \takeaway{A PINN in ten lines.}
 \nbref{13b \S3.1}
 \end{frame}
 
 
 % =========================================================================
-\begin{frame}{Result: exponential decay}
-\begin{center}
-\includegraphics[width=\textwidth]{decay.pdf}
-\end{center}
+\begin{frame}{Watching a PINN learn}
+\bigfig[46mm]{pinn_training.pdf}
+\small
 \begin{itemize}
-\item soft constraint: relative error $1.3\cdot10^{-4}$
-\item hard constraint $u_\theta(t)=1+t\,N_\theta(t)$: $7.4\cdot10^{-5}$
+\item start: small residual, but $u_\theta(0)$ wrong: near the trap $u\equiv0$
+\item the initial condition pulls $u_\theta(0)$ up; the residual grows
+\item 50 iterations: already close to $e^{-2t}$
+\item after training: residual $\approx0$ at every point
+\end{itemize}
+\nbref{13b \S3.1}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{Result: exponential decay}
+\bigfig[46mm]{decay.pdf}
+\begin{itemize}
+\item both PINNs on top of $e^{-2t}$
+\item relative error: soft $1.3\cdot10^{-4}$; hard, $u_\theta(t)=1+t\,N_\theta(t)$: $7.4\cdot10^{-5}$
 \item a few seconds on a laptop
 \end{itemize}
 \nbref{13b \S3.1}
@@ -831,35 +874,53 @@ train(u.parameters(), loss)                      # Adam, then L-BFGS
 
 % =========================================================================
 \begin{frame}{Soft and hard constraints}
+The initial condition \ctrl{$u(0)=1$} can enter the training in two ways.
+
+\medskip
 \begin{columns}[T]
 \begin{column}{0.49\textwidth}
-\begin{mathbox}[assumption, equal height group=bc]{Soft: a penalty}
-\[
-\Loss=\text{residual}+\lambda\big(u_\theta(0)-1\big)^2
-\]
+\begin{mathbox}[assumption, equal height group=bc]{Soft: a penalty in the loss}
+\centering
+$\Loss=\text{residual}+\lambda\big(u_\theta(0)-1\big)^2$
+\raggedright
 \footnotesize
 \begin{itemize}
-\item any condition
-\item satisfied approximately
-\item weights $\lambda$ to tune
+\item works for any condition
+\item satisfied only approximately
+\item a weight $\lambda$ to tune
 \end{itemize}
 \end{mathbox}
 \end{column}
 \begin{column}{0.49\textwidth}
-\begin{mathbox}[equal height group=bc]{Hard: an ansatz}
-\[
-u_\theta(t)=1+t\,N_\theta(t)
-\]
+\begin{mathbox}[equal height group=bc]{Hard: built into the network}
+\centering
+$u_\theta(t)=1+t\,N_\theta(t)$
+\raggedright
 \footnotesize
 \begin{itemize}
-\item satisfied \alert{exactly}
-\item fewer loss terms
+\item satisfied \alert{exactly}, for every $\theta$
+\item the loss keeps only the residual
 \item needs a formula \citep{lagaris1998,sukumar2022}
 \end{itemize}
 \end{mathbox}
 \end{column}
 \end{columns}
-\takeaway{Build in every condition you can write down.}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{The hard constraint, step by step}
+\alert{Goal}: $u_\theta(0)=1$ for \emph{every} $\theta$, before any training.
+\[
+u_\theta(t)=\underbrace{1}_{\text{\footnotesize the value at }t=0}+\;\underbrace{t}_{\text{\footnotesize $=0$ at $t=0$}}\;\underbrace{N_\theta(t)}_{\text{\footnotesize any network}}
+\]
+\begin{itemize}
+\item check: $u_\theta(0)=1+0\cdot N_\theta(0)=1$ \checkmark
+\item the loss keeps only the residual: $\int_0^T\big|u_\theta'(t)+k\,u_\theta(t)\big|^2\,dt$
+\end{itemize}
+\bigfig[29mm]{soft_hard.pdf}
+{\centering\scriptsize six untrained networks: alone, they miss $u(0)=1$; in the ansatz, they all meet it\par}
+\takeaway{In general $u_\theta=g+d\,N_\theta$: $g$ meets the condition, $d=0$ where it is imposed.}
 \end{frame}
 
 
@@ -868,9 +929,7 @@ u_\theta(t)=1+t\,N_\theta(t)
 \[
 u''+2\zeta\omega\,u'+\omega^2u=0,\qquad u(0)=1,\ u'(0)=0,\qquad \omega=2\pi,\ \zeta=0.1
 \]
-\begin{center}
-\includegraphics[width=\textwidth]{oscillator.pdf}
-\end{center}
+\bigfig[42mm]{oscillator.pdf}
 \begin{itemize}
 \item autodiff twice; two initial conditions
 \item relative error $9.9\cdot10^{-5}$ after 14 s
@@ -881,32 +940,17 @@ u''+2\zeta\omega\,u'+\omega^2u=0,\qquad u(0)=1,\ u'(0)=0,\qquad \omega=2\pi,\ \z
 
 % =========================================================================
 \begin{frame}{An inverse problem: the damping}
+\begin{itemize}
+\item the damping $\ctrl{\zeta}$ is \alert{unknown}; 20 measurements, 2\% noise
+\item $\ctrl{\zeta}$: one more trainable number, next to $\theta$
+\end{itemize}
+%
 \[
 \Loss(\theta,\ctrl{\zeta})=\text{residual}(\theta,\ctrl{\zeta})+\lambda\,\frac1M\sum_{j=1}^M\big(u_\theta(t_j)-u_j^{\rm obs}\big)^2
 \]
-\begin{center}
-\includegraphics[width=\textwidth]{inverse.pdf}
-\end{center}
-\begin{itemize}
-\item $\zeta$ unknown: one more trainable number
-\item 20 measurements, 2\% noise; estimate $\zeta=0.210$ (true $0.2$)
-\end{itemize}
+\bigfig[42mm]{inverse.pdf}
+\takeaway{Estimate $\zeta=0.210$; the true value is $0.2$.}
 \nbref{13b \S3.3}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{Pitfall: long time horizons}
-\begin{center}
-\includegraphics[width=\textwidth]{long_horizon.pdf}
-\end{center}
-\begin{itemize}
-\item 10 periods: the PINN collapses to $u\approx0$
-\item $u\equiv0$ solves the ODE: a \alert{trap}
-\item information flows forward from $t=0$: \alert{causality}
-\item fix: march in time, or causal weights \citep{wang2024}
-\end{itemize}
-\nbref{13b \S3.4}
 \end{frame}
 
 
@@ -919,7 +963,7 @@ u''+2\zeta\omega\,u'+\omega^2u=0,\qquad u(0)=1,\ u'(0)=0,\qquad \omega=2\pi,\ \z
 \textbf{Damped oscillator} & \textbf{PINN} & \textbf{Runge--Kutta 4(5)} \\
 \midrule
 relative error & $9.9\cdot10^{-5}$ & $8.0\cdot10^{-11}$ \\
-time & 14 s & 0.02 s \\
+time & 14 s & 0.02 s \\ 
 noisy data, unknown parameters & natural & extra work \\
 theory & young & mature \\
 \bottomrule
@@ -937,8 +981,7 @@ theory & young & mature \\
 \centering
 \begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize, >=Stealth,
     st/.style={draw=boxframe, fill=boxbg, rounded corners=2pt, align=center,
-               minimum width=1.75cm, minimum height=0.95cm, inner sep=2pt},
-    ar/.style={->, boxframe, line width=0.7pt}]
+               minimum width=1.75cm, minimum height=0.95cm, inner sep=2pt}]
   \node[st] (a) at (0,0) {\textbf{input}\\[1pt] $(x,t)$};
   \node[st, draw=net, fill=net!12] (b) at (2.15,0) {\textbf{network}\\[1pt] $N_\theta$};
   \node[st] (c) at (4.3,0) {\textbf{output}\\[1pt] $u_\theta(x,t)$};
@@ -951,6 +994,7 @@ theory & young & mature \\
 \bigskip
 \raggedright
 \begin{itemize}
+\setlength{\itemsep}{4pt}
 \item inputs: space \emph{and} time
 \item the same recipe, more derivatives
 \item no mesh: points anywhere in space--time
@@ -961,16 +1005,16 @@ theory & young & mature \\
 
 % =========================================================================
 \begin{frame}{Three equations, three characters}
+\anim[width=\wide, height=36mm]{three_pdes}{10}{40}{the exact solutions, $t$ from $0$ to $1$}
 \footnotesize
-\renewcommand{\arraystretch}{1.6}
-\begin{tabularx}{\textwidth}{@{}l >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X@{}}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabularx}{\textwidth}{@{}>{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X@{}}
 \toprule
- & \textbf{Laplace / Poisson} & \textbf{Heat} & \textbf{Wave} \\
+\textbf{Laplace / Poisson} & \textbf{Heat} & \textbf{Wave} \\
 \midrule
-equation & $-u_{xx}=f$ & $u_t=\alpha\,u_{xx}$ & $u_{tt}=c^2u_{xx}$ \\
-type & elliptic & parabolic & hyperbolic \\
-conditions & boundary & initial + boundary & 2 initial + boundary \\
-behaviour & equilibrium & diffusion, smoothing & propagation, no smoothing \\
+$-u_{xx}=f$ & $u_t=\alpha\,u_{xx}$ & $u_{tt}=c^2u_{xx}$ \\
+elliptic & parabolic & hyperbolic \\
+boundary conditions & initial + boundary & 2 initial + boundary \\
 \bottomrule
 \end{tabularx}
 \takeaway{One recipe, three very different difficulties.}
@@ -979,24 +1023,25 @@ behaviour & equilibrium & diffusion, smoothing & propagation, no smoothing \\
 
 % =========================================================================
 \begin{frame}{The PDE loss}
-\begin{columns}[c]
-\begin{column}{0.53\textwidth}
-\begin{mathbox}{Loss}
 \[
-\Loss=\lambda_r\nett{\Loss_{\rm PDE}}+\lambda_0\ctrl{\Loss_{\rm IC}}+\lambda_b\Loss_{\rm BC}
+\Loss=\lambda_r\nett{\Loss_{\rm PDE}}
++\lambda_0\ctrl{\Loss_{\rm IC}}
++\lambda_b\bdry{\Loss_{\rm BC}}
 \]
-\end{mathbox}
-\footnotesize
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
 \begin{itemize}
+\setlength{\itemsep}{3pt}
+\item interior points: the \nett{PDE}
+\item $t=0$: the \ctrl{initial condition}
+\item $x=0,1$: the \bdry{boundary condition}
 \item each term: a mean square on its own points
-\item interior $\to$ PDE
-\item $t=0$ $\to$ initial condition
-\item $x=0,1$ $\to$ boundary
 \item weights $\lambda$ balance the terms
 \end{itemize}
 \end{column}
-\begin{column}{0.45\textwidth}
-\includegraphics[width=\linewidth]{collocation.pdf}
+\begin{column}{0.56\textwidth}
+\centering
+\includegraphics[width=\linewidth, height=57mm, keepaspectratio]{collocation.pdf}
 \end{column}
 \end{columns}
 \nbref{13b \S4.3}
@@ -1006,20 +1051,22 @@ behaviour & equilibrium & diffusion, smoothing & propagation, no smoothing \\
 % =========================================================================
 \begin{frame}{Laplace / Poisson}
 \begin{columns}[c]
-\begin{column}{0.5\textwidth}
+\begin{column}{0.42\textwidth}
 \begin{gather*}
 -u''=\pi^2\sin(\pi x)\\
 u(0)=u(1)=0
 \end{gather*}
 \begin{itemize}
+\setlength{\itemsep}{3pt}
 \item exact: $u=\sin(\pi x)$
 \item hard: $u_\theta=x(1-x)\,N_\theta(x)$
 \item error: soft $4.0\cdot10^{-7}$, hard $1.9\cdot10^{-7}$
 \item training: 5 s
 \end{itemize}
 \end{column}
-\begin{column}{0.48\textwidth}
-\includegraphics[width=\linewidth]{poisson.pdf}
+\begin{column}{0.58\textwidth}
+\centering
+\includegraphics[width=\linewidth, height=64mm, keepaspectratio]{poisson.pdf}
 \end{column}
 \end{columns}
 \takeaway{Elliptic and smooth: the easiest case.}
@@ -1028,28 +1075,13 @@ u(0)=u(1)=0
 
 
 % =========================================================================
-\begin{frame}{Spectral bias}
-\[
--u''=f,\qquad u=\sin(2\pi x)+0.1\,\sin(40\pi x)
-\]
-\begin{center}
-\includegraphics[width=\textwidth]{spectral_bias.pdf}
-\end{center}
-\begin{itemize}
-\item networks learn \alert{low frequencies first} \citep{rahaman2019}: error $0.80$
-\item fix: input $\big[\sin(2\pi Bx),\cos(2\pi Bx)\big]$, $B$ random \citep{tancik2020}: error $4.8\cdot10^{-3}$
-\end{itemize}
-\nbref{13b \S4.2}
-\end{frame}
-
-
-% =========================================================================
 \begin{frame}{The heat equation}
 \begin{columns}[c]
-\begin{column}{0.53\textwidth}
+\begin{column}{0.43\textwidth}
 \[
 u_t=\alpha\,u_{xx},\qquad\alpha=0.1
 \]
+%
 \[
 u(x,0)=\sin(\pi x)+\tfrac12\sin(3\pi x)
 \]
@@ -1061,7 +1093,7 @@ u(0,t)=u(1,t)=0
 \item high modes first: \alert{smoothing}
 \end{itemize}
 \end{column}
-\begin{column}{0.45\textwidth}
+\begin{column}{0.57\textwidth}
 \includegraphics[width=\linewidth]{heat_exact.pdf}
 
 \scriptsize the exact solution
@@ -1073,9 +1105,7 @@ u(0,t)=u(1,t)=0
 
 % =========================================================================
 \begin{frame}{The heat equation: the PINN}
-\begin{center}
-\includegraphics[width=\textwidth]{heat.pdf}
-\end{center}
+\bigfig[46mm]{heat.pdf}
 \begin{itemize}
 \item three loss terms; 1000 interior, 400 initial and boundary points
 \item relative error $8.8\cdot10^{-4}$ after 30 s
@@ -1088,22 +1118,22 @@ u(0,t)=u(1,t)=0
 % =========================================================================
 \begin{frame}{The wave equation}
 \begin{columns}[c]
-\begin{column}{0.53\textwidth}
+\begin{column}{0.43\textwidth}
 \[
 u_{tt}=c^2u_{xx},\qquad c=1
 \]
 \[
 u(x,0)=u_0(x),\quad u_t(x,0)=0
 \]
+\[
+u(0,t)=u(1,t)=0
+\]
 \begin{itemize}
 \item standing waves: \alert{no decay}
-\item hard ansatz:
+\item nothing smooths the errors away
 \end{itemize}
-\[
-u_\theta=u_0(x)+t^2\,x(1-x)\,N_\theta(x,t)
-\]
 \end{column}
-\begin{column}{0.45\textwidth}
+\begin{column}{0.57\textwidth}
 \includegraphics[width=\linewidth]{wave_exact.pdf}
 
 \scriptsize the exact solution
@@ -1114,10 +1144,29 @@ u_\theta=u_0(x)+t^2\,x(1-x)\,N_\theta(x,t)
 
 
 % =========================================================================
+\begin{frame}{The wave equation: build the conditions in}
+\[
+u_\theta(x,t)=
+\underbrace{u_0(x)}_{\text{\footnotesize initial value}}
++\quad\underbrace{t^2}_{\text{\footnotesize $0$, slope $0$ at $t=0$}}
+\quad\underbrace{x(1-x)}_{\text{\footnotesize $0$ at $x=0,1$}}
+\quad N_\theta(x,t)
+\]
+\medskip
+\begin{itemize}
+\setlength{\itemsep}{4pt}
+\item $u_\theta(x,0)=u_0(x)$ \hfill\checkmark
+\item $\partial_tu_\theta(x,0)=0$ \hfill\checkmark
+\item $u_\theta(0,t)=u_\theta(1,t)=0$, since $u_0(0)=u_0(1)=0$ \hfill\checkmark
+\end{itemize}
+\takeaway{Every network satisfies all four conditions: only the residual is left to train.}
+\nbref{13b \S4.4}
+\end{frame}
+
+
+% =========================================================================
 \begin{frame}{The wave equation: soft against hard}
-\begin{center}
-\includegraphics[width=\textwidth]{wave.pdf}
-\end{center}
+\bigfig[46mm]{wave.pdf}
 \begin{itemize}
 \item soft, four loss terms: error $0.31$
 \item hard, residual only: error $1.2\cdot10^{-3}$
@@ -1129,34 +1178,208 @@ u_\theta=u_0(x)+t^2\,x(1-x)\,N_\theta(x,t)
 
 
 % =========================================================================
+% The errors and times of the notebook's summary table, run of 1 December 2026 (printed by
+% make_figures.py); the dots sit at log10 of the relative error.
 \begin{frame}{The three equations side by side}
-\small
-\renewcommand{\arraystretch}{1.5}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X l l l@{}}
-\toprule
-\textbf{Problem} & \textbf{Rel.\ error} & \textbf{Time} & \textbf{Difficulty} \\
-\midrule
-Laplace / Poisson & $4.0\cdot10^{-7}$ & 5 s & easy \\
-heat & $8.8\cdot10^{-4}$ & 30 s & moderate \\
-wave, soft & $0.31$ & 36 s & hard \\
-\rowcolor{ctrl!10} wave, hard & $1.2\cdot10^{-3}$ & 34 s & hard, solved \\
-\bottomrule
-\end{tabularx}
+\centering
+\begin{tikzpicture}[x=0.85cm, y=1.1cm, font=\small]
+  \foreach \e in {-8,...,0} {
+    \draw[black!12] (\e+8,0.45) -- (\e+8,-3.45);
+    \node[below, text=black!55, font=\footnotesize] at (\e+8,-3.45) {$10^{\e}$};
+  }
+  \node[text=black!55, font=\footnotesize] at (4,-4.15) {relative error (training time)};
+  \foreach \y/\name/\le/\txt/\c/\side/\dx in {
+      0/{Laplace\,/\,Poisson}/-6.398/{$4.0\cdot10^{-7}$ (5 s)}/net/west/0.2,
+      -1/heat/-3.056/{$8.8\cdot10^{-4}$ (30 s)}/net/west/0.2,
+      -2/{wave, soft}/-0.509/{$0.31$ (36 s)}/net/east/-0.2,
+      -3/{wave, hard}/-2.921/{$1.2\cdot10^{-3}$ (34 s)}/ctrl/east/-0.2} {
+    \node[anchor=east] at (-0.25,\y) {\name};
+    \fill[\c] (\le+8,\y) circle (4pt);
+    \node[anchor=\side, text=black!60, font=\footnotesize] at (\le+8+\dx,\y) {\txt};
+  }
+  \draw[->, ctrl, line width=0.8pt] (7.49,-2.18) to[bend left=30]
+    node[pos=0.45, right=1pt, font=\footnotesize] {hard constraints} (5.25,-2.95);
+\end{tikzpicture}
+
+\raggedright
 \takeaway{Elliptic $<$ parabolic $<$ hyperbolic.}
 \end{frame}
 
 
 % =========================================================================
 \begin{frame}{An inverse problem: the diffusivity}
-\begin{center}
-\includegraphics[width=\textwidth]{inverse_heat.pdf}
-\end{center}
+\bigfig[48mm]{inverse_heat.pdf}
 \begin{itemize}
-\item $\alpha$ unknown: train $\log\alpha$, start from $0.5$
 \item 50 sensors, 1\% noise, \alert{no} initial or boundary data
+\item $\alpha$ unknown: train $\log\alpha$, start from $0.5$
 \item estimate $\alpha=0.102$ (true $0.1$)
 \end{itemize}
 \nbref{13b \S4.5}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{Where would you put one temperature sensor?}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+A simpler experiment, the initial profile known:
+\[
+u(x,t)=\sin(\pi x)\,e^{-\alpha\pi^2t},
+\]
+$\alpha$ unknown (here $\alpha=0.1$), observed for $t\in[0,2]$.
+
+\medskip
+\alert{Vote}: one sensor, one reading. Which $x$? Which $t$?
+\end{column}
+\begin{column}{0.54\textwidth}
+\includegraphics[width=\linewidth, height=58mm, keepaspectratio]{sensor_field.pdf}
+\end{column}
+\end{columns}
+\takeaway{The deck recovered $\alpha$ from 50 sensors. Where do the data tell the most?}
+\nbref{13b \S4.5}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{The sensitivity to $\alpha$}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+\[
+\Big|\frac{\partial u}{\partial\alpha}\Big|=\pi^2t\,\sin(\pi x)\,e^{-\alpha\pi^2t}
+\]
+\begin{itemize}
+\setlength{\itemsep}{4pt}
+\item zero at the ends $x=0,1$ and at the first instant $t=0$
+\item largest at $x=\frac12$ and $t=\frac1{\alpha\pi^2}\approx1.01$ (if inside the observation window)
+\end{itemize}
+\end{column}
+\begin{column}{0.54\textwidth}
+\includegraphics[width=\linewidth, height=58mm, keepaspectratio]{sensor_sensitivity.pdf}
+\end{column}
+\end{columns}
+\takeaway{With a fixed measurement noise, a reading tells most where $u$ changes most with $\alpha$.}
+\end{frame}
+
+
+% #########################################################################
+\section{Higher dimensions and limitations}
+
+% =========================================================================
+\begin{frame}{PINNs in 2D: the same code}
+\[
+-\Delta u=2\pi^2\sin(\pi x)\sin(\pi y)\ \text{ on }(0,1)^2,\qquad u=0\ \text{ on the boundary}
+\]
+One more input; $\Delta u=u_{xx}+u_{yy}$ by autodiff; no mesh. Error $1.2\cdot10^{-4}$ in 51 s.
+\bigfig[45mm]{poisson_2d.pdf}
+\nbref{13b \S5.1}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{Complex geometry: sample points}
+$-\Delta u=1$ on an L-shaped domain, $u=0$ on the boundary.
+
+\medskip
+\bigfig[39mm]{lshape.pdf}
+\begin{itemize}
+\item the PINN needs points, not a mesh; the reference: finite elements on a fine mesh
+\item difference $3.4\cdot10^{-2}$, largest at the \alert{re-entrant corner}, where $\nabla u$ blows up
+\end{itemize}
+\nbref{13b \S5.5}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{The curse of dimensionality}
+\bigfig[38mm]{curse.pdf}
+\small
+\renewcommand{\arraystretch}{1.35}
+%
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X c c c@{}}
+\toprule
+\textbf{Dimension $d$} & \textbf{1} & \textbf{3} & \textbf{10} \\
+\midrule
+grid, 100 points per direction & $10^2$ & $10^6$ & \alert{$10^{20}$} \\
+random collocation points & $N$ & $N$ & $N$ \\
+\bottomrule
+\end{tabularx}
+\takeaway{High-dimensional examples: Black--Scholes for many assets, Hamilton--Jacobi--Bellman \citep{han2018}.}
+\nbref{13b \S5.6}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{Pitfall: long time horizons}
+\par\noindent\makebox[\linewidth][c]{\includegraphics[width=\wide, trim=0 75bp 0 0, clip]{long_horizon.pdf}}\par
+\begin{itemize}
+\setlength{\itemsep}{4pt}
+\item $u''+\omega^2u=0$, 10 periods: the PINN collapses to $u\approx0$
+\item $u\equiv0$ solves the ODE: a \alert{trap}
+\item information flows forward from $t=0$: \alert{causality}
+\end{itemize}
+\nbref{13b \S3.4}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{The fix: march in time}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize, >=Stealth,
+    win/.style={draw=net, fill=net!12, rounded corners=2pt, minimum width=1.25cm, minimum height=0.7cm}]
+  \foreach \j/\a/\b in {0/0/2, 1/2/4, 2/4/6, 3/6/8, 4/8/10} {
+    \node[win] (w\j) at (1.95*\j,0) {$[\a,\b]$};
+  }
+  \foreach \j/\k in {0/1, 1/2, 2/3, 3/4}
+    \draw[ar, ctrl] (w\j) -- node[above] {$u,\,u'$} (w\k);
+  \node[anchor=south, text=black!60] at (w0.north) {$u(0)=1$, $u'(0)=0$};
+\end{tikzpicture}
+
+\medskip
+\raggedright
+\begin{itemize}
+\item one network per window; its end state starts the next
+\item or one network with causal weights \citep{wang2024}
+\end{itemize}
+\bigfig[41mm]{long_horizon.pdf}
+\nbref{13b \S3.4}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{Spectral bias}
+\[
+-u''=f,\qquad u=\sin(2\pi x)+0.1\,\sin(40\pi x)
+\]
+\bigfig[40mm]{spectral_bias.pdf}
+\begin{itemize}
+\item plain network: \alert{low frequencies first} \citep{rahaman2019}; error $0.80$
+\item input $\big[\sin(2\pi Bx),\cos(2\pi Bx)\big]$, $B$ random \citep{tancik2020}; error $4.8\cdot10^{-3}$
+\item the loss of the plain network stalls
+\end{itemize}
+\nbref{13b \S4.2}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{Can a wrong solution get zero training loss?}
+The Poisson problem again: $-u''=\pi^2\sin(\pi x)$, $u(0)=u(1)=0$, solution $u=\sin(\pi x)$.
+
+\medskip
+A candidate $\tilde u(x)=\sin(\pi x)+0.2\sin(8\pi x)$, and nine training points $x_j=j/8$, $j=0,\dots,8$.
+\bigfig[42mm]{zero_loss.pdf}
+\takeaway{\alert{Predict}: what is the training loss of $\tilde u$?}
+\nbref{13b \S4.1}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{Zero training loss, 20\% error}
+\bigfig[47mm]{zero_loss_residual.pdf}
+\begin{itemize}
+\item $\tilde u(0)=\tilde u(1)=0$, and $\tilde r(x_j)=0.2\,(8\pi)^2\sin(j\pi)=0$: the loss is \alert{exactly zero}
+\item yet the relative $L^2$ error is 20\%; halfway between the points, $|\tilde r|=0.2\,(8\pi)^2\approx126$
+\end{itemize}
+\takeaway{A zero loss at the points is not a solution: the points must see the error.}
 \end{frame}
 
 
@@ -1169,9 +1392,9 @@ wave, soft & $0.31$ & 36 s & hard \\
 \textbf{Trick} & \textbf{Idea} & \textbf{Reference} \\
 \midrule
 hard constraints & conditions in the ansatz & \citep{lagaris1998,sukumar2022} \\
-loss balancing & adaptive weights $\lambda$ & \citep{wang2021} \\
+loss balancing & adaptive weights $\lambda$ & \citep{wang2021} \\ 
 Fourier features & beat spectral bias & \citep{tancik2020} \\
-adaptive sampling & more points where $|r_\theta|$ is large & \citep{lu2021deepxde} \\
+adaptive sampling & more points where $|r_\theta|$ is large & \citep{lu2021deepxde} \\ 
 causal training & respect the arrow of time & \citep{wang2024} \\
 optimizer & Adam, then L-BFGS & \\
 \bottomrule
@@ -1180,135 +1403,18 @@ optimizer & Adam, then L-BFGS & \\
 \end{frame}
 
 
-% #########################################################################
-\section{More dimensions and the finite element method}
-
-% =========================================================================
-\begin{frame}{PINNs in 2D: the same code}
-\[
--\Delta u=2\pi^2\sin(\pi x)\sin(\pi y)\ \text{ on }(0,1)^2,\qquad u=0\ \text{ on the boundary}
-\]
-\begin{columns}[c]
-\begin{column}{0.4\textwidth}
-\begin{itemize}
-\item one more input
-\item $\Delta u=u_{xx}+u_{yy}$ by autodiff
-\item no mesh
-\item error $1.2\cdot10^{-4}$ in 51 s
-\end{itemize}
-\end{column}
-\begin{column}{0.58\textwidth}
-\includegraphics[width=\linewidth]{poisson_2d.pdf}
-\end{column}
-\end{columns}
-\nbref{13b \S5.1}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{Complex geometry: sample points}
-\[
--\Delta u=1\ \text{ on an L-shaped domain},\qquad u=0\ \text{ on the boundary}
-\]
-\begin{center}
-\includegraphics[width=0.92\textwidth]{lshape.pdf}
-\end{center}
-\begin{itemize}
-\item the PINN needs points, not a mesh
-\item relative difference to a fine FEM solution: $3.4\cdot10^{-2}$
-\item largest at the \alert{re-entrant corner}: $\nabla u$ blows up
-\end{itemize}
-\nbref{13b \S5.5}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{The curse of dimensionality}
-\small
-\renewcommand{\arraystretch}{1.6}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X c c c@{}}
-\toprule
-\textbf{Dimension $d$} & \textbf{1} & \textbf{3} & \textbf{10} \\
-\midrule
-grid, 100 points per direction & $10^2$ & $10^6$ & \alert{$10^{20}$} \\
-random collocation points & $N$ & $N$ & $N$ \\
-\bottomrule
-\end{tabularx}
-\begin{itemize}
-\item meshes do not scale with $d$; samples do
-\item high-dimensional PDEs: Black--Scholes for many assets, Hamilton--Jacobi--Bellman \citep{han2018}
-\end{itemize}
-\nbref{13b \S5.6}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{The finite element method: the weak form}
-\begin{mathbox}{Weak form of $-u''=f$, $u(0)=u(1)=0$}
-Multiply by a test function $v$ with $v(0)=v(1)=0$ and integrate by parts:
-\[
-\int_0^1u'\,v'\,dx=\int_0^1f\,v\,dx\qquad\text{for all }v.
-\]
-\end{mathbox}
-\begin{itemize}
-\item only \alert{first} derivatives
-\item the basis of FEM \citep{courant1943}
-\item and of variational PINNs \citep{kharazmi2021}
-\end{itemize}
-\nbref{13b \S5.2}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{Galerkin: hat functions}
-\[
-u_h(x)=\sum_jU_j\,\varphi_j(x),\qquad K\,U=F,\qquad K_{ij}=\int_0^1\varphi_i'\,\varphi_j'\,dx
-\]
-\begin{center}
-\includegraphics[width=0.92\textwidth]{hats.pdf}
-\end{center}
-\begin{itemize}
-\item a \alert{linear} approximation: fixed basis, sparse $K$
-\item error $O(h^2)$: $3.4\cdot10^{-6}$ with 512 elements, in milliseconds
-\end{itemize}
-\nbref{13b \S5.2}
-\end{frame}
-
-
-% =========================================================================
-\begin{frame}{Finite elements in 2D}
-\begin{columns}[c]
-\begin{column}{0.42\textwidth}
-\begin{itemize}
-\item mesh: triangles
-\item element matrix
-\end{itemize}
-\[
-K^T_{ij}=|T|\,\nabla\varphi_i\cdot\nabla\varphi_j
-\]
-\begin{itemize}
-\item assemble, solve a sparse system
-\item $128\times128$ mesh: 16\,641 nodes, 0.18 s
-\end{itemize}
-\end{column}
-\begin{column}{0.56\textwidth}
-\includegraphics[width=\linewidth]{fem_2d.pdf}
-\end{column}
-\end{columns}
-\nbref{13b \S5.3}
-\end{frame}
-
-
 % =========================================================================
 \begin{frame}{Accuracy against computing time}
 \begin{columns}[c]
-\begin{column}{0.55\textwidth}
+\begin{column}{0.6\textwidth}
 \includegraphics[width=\linewidth]{tradeoff.pdf}
 \end{column}
-\begin{column}{0.43\textwidth}
+\begin{column}{0.38\textwidth}
 \begin{itemize}
+\setlength{\itemsep}{4pt}
 \item 2D Poisson, one laptop
-\item labels: FEM mesh size
+\item \nett{PINN}: its error during training
+\item \ctrl{FEM} (finite elements, see the appendix) on finer and finer meshes; labels: $m$
 \item FEM reaches the PINN's error \alert{about 280 times faster}
 \end{itemize}
 \end{column}
@@ -1327,14 +1433,27 @@ K^T_{ij}=|T|\,\nabla\varphi_i\cdot\nabla\varphi_j
  & \textbf{FEM} & \textbf{PINN} \\
 \midrule
 approximation & linear, on a mesh & nonlinear, mesh-free \\
-solve & sparse linear system & non-convex optimization \\
+solve & sparse linear system & non-convex optimization \\ 
 accuracy & high, error estimates & moderate, hard to certify \\
-speed in low dimension & fast & slow \\
+speed in low dimension & fast & slow \\ 
 geometry & needs a mesh & sample points \\
 high dimension & infeasible & possible \\
 data, inverse problems & extra work & natural \\
 \bottomrule
 \end{tabularx}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{Where PINNs could outperform classical methods}
+\begin{itemize}
+\setlength{\itemsep}{10pt}
+\item \alert{High dimensions}: $N$ random points in any dimension, where a grid needs $100^d$ \citep{han2018}
+\item \alert{Complex geometries}: points sampled in the domain, no mesh to build
+\item \alert{Surrogate models}: one training, then a solution for every parameter by one evaluation \citep{lu2021deeponet,li2021}
+\item \alert{Inverse problems}: the data and the unknown parameters enter the same loss \citep{raissi2019}
+\end{itemize}
+\takeaway{For one forward problem in low dimension, classical solvers remain the reference.}
 \end{frame}
 
 
@@ -1347,9 +1466,9 @@ data, inverse problems & extra work & natural \\
 \textbf{Method} & \textbf{Idea} & \textbf{Reference} \\
 \midrule
 Deep Ritz & minimize the energy $\int\tfrac12|\nabla u|^2-fu$ & \citep{e2018} \\
-variational PINNs & weak-form residuals & \citep{kharazmi2021} \\
+variational PINNs & weak-form residuals & \citep{kharazmi2021} \\ 
 DeepONet & learn the operator $f\mapsto u$ & \citep{lu2021deeponet} \\
-Fourier neural operator & operators in Fourier space & \citep{li2021} \\
+Fourier neural operator & operators in Fourier space & \citep{li2021} \\ 
 neural ODEs & learn the right-hand side & \citep{chen2018} \\
 SINDy & discover the equation & \citep{brunton2016} \\
 \bottomrule
@@ -1371,7 +1490,7 @@ SINDy & discover the equation & \citep{brunton2016} \\
 \item \alert{Residuals.} Unknown function $\to$ network; equation $\to$ loss.
 \item \alert{PINNs.} Residual + conditions + data; unknown parameters are trainable numbers.
 \item \alert{Three PDEs.} Laplace easy, heat moderate, wave hard: constraints and scaling matter.
-\item \alert{FEM.} Wins classical forward problems; PINNs for data, inverse problems, geometry and high dimension.
+\item \alert{Higher dimensions and limitations.} Pitfalls: long horizons, high frequencies, too few points. FEM wins classical forward problems; PINNs may win in high dimension, complex geometry, surrogates and inverse problems.
 \end{enumerate}
 \end{frame}
 
@@ -1391,11 +1510,11 @@ SINDy & discover the equation & \citep{brunton2016} \\
 \toprule
 \textbf{\S} & \textbf{Notebook} & \textbf{Slides} \\
 \midrule
-1 & approximation & bumps; universal approximation; derivatives for free \\
-2 & approximating everything & an integral is an ODE; a family of integrals \\
-3 & PINNs for ODEs & decay; oscillator; inverse problem; long horizons; Runge--Kutta \\
-4 & PDEs in 1D & Poisson; spectral bias; heat; wave; inverse heat \\
-5 & beyond 1D & 2D Poisson; FEM from scratch; accuracy against time; L-shape \\
+1 & approximation & the universal approximation theorem \\
+2 & approximating everything & learning from data, from the equation; the residual \\
+3 & PINNs for ODEs & decay; a PINN learning; oscillator; inverse problem; long horizons; Runge--Kutta \\
+4 & PDEs in 1D & Poisson; spectral bias; a wrong solution with zero loss; heat; wave; inverse heat; one sensor \\
+5 & beyond 1D & 2D Poisson; L-shape; accuracy against time; FEM from scratch (appendix) \\
 \bottomrule
 \end{tabularx}
 
@@ -1412,6 +1531,119 @@ SINDy & discover the equation & \citep{brunton2016} \\
 \nocite{karniadakis2021,lu2021deepxde,weierstrass1885}
 \bibliographystyle{plainnat}
 \bibliography{neural_ode_pde_solvers}
+\end{frame}
+
+
+% #########################################################################
+% APPENDIX: neural ODEs, which learn the equation rather than one solution, and the finite element
+% method, the classical solver the PINNs are compared with
+% #########################################################################
+\appendix
+
+\begin{frame}[standout]
+Appendix\\[6pt]
+{\normalsize neural ODEs, and the finite element method}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{What does the network learn?}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\centering
+\alert{The decay PINN}\\[3pt]
+{\small $t\longmapsto u_\theta(t)$: the solution itself}\\[3pt]
+\includegraphics[width=\linewidth, height=42mm, keepaspectratio]{learned_trajectory.pdf}
+
+{\scriptsize trained for $u'=-2u$, $u(0)=1$\par}
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\alert{A neural ODE} (Notebook 13)\\[3pt]
+{\small $x\longmapsto f_\theta(x)$: a velocity, $\dot x=f_\theta(x)$;\\ an ODE solver makes the trajectory}\\[3pt]
+\includegraphics[width=\linewidth, height=42mm, keepaspectratio]{lorenz_data.pdf}
+
+{\scriptsize trained on one noisy Lorenz trajectory (drawn without the noise)\par}
+\end{column}
+\end{columns}
+\takeaway{Tomorrow I give you a new initial condition. What can you reuse?}
+\nbref{13 \S6 and 13b \S3.1}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{A new initial condition: what can you reuse?}
+\begin{columns}[c]
+\begin{column}{0.36\textwidth}
+\small
+\alert{The PINN}: $u_\theta$ \emph{is} the trajectory from $u(0)=1$. A new initial condition: train again, unless $u(0)$ is an input of the network.
+
+\bigskip
+\alert{The neural ODE}: $f_\theta$ is the \emph{law of motion}. A new initial condition: integrate the same $f_\theta$ from it.
+\end{column}
+\begin{column}{0.64\textwidth}
+\includegraphics[width=\linewidth, height=56mm, keepaspectratio]{lorenz_neural_ode.png}
+
+{\scriptsize Notebook 13, Figure 4: from a new initial condition, the learned field (orange) against the true one (blue)\par}
+\end{column}
+\end{columns}
+\takeaway{A PINN learns one solution; a neural ODE learns the equation.}
+\nbref{13 \S6}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{The finite element method: the weak form}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}r@{\qquad}l@{}}
+the equation & $-u''=f$ on $(0,1)$,\quad $u(0)=u(1)=0$ \\[10pt]
+multiply by $v$, $v(0)=v(1)=0$ & $\displaystyle-\int_0^1u''\,v\,dx=\int_0^1f\,v\,dx$ \\[14pt]
+integrate by parts & $\displaystyle\int_0^1u'\,v'\,dx-\underbrace{\big[u'\,v\big]_0^1}_{=\,0}=\int_0^1f\,v\,dx$ \\
+\end{tabular}
+
+\medskip
+%
+\begin{mathbox}{The weak form}
+\[
+\int_0^1u'\,v'\,dx=\int_0^1f\,v\,dx\qquad\text{for all test functions }v
+\]
+\end{mathbox}
+\begin{itemize}
+\item only \alert{first} derivatives
+\item the basis of FEM \citep{courant1943}, and of variational PINNs \citep{kharazmi2021}
+\end{itemize}
+\nbref{13b \S5.2}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{Galerkin: hat functions}
+\[
+u_h(x)=\sum_jU_j\,\varphi_j(x)
+,\qquad K\,U=F,\qquad K_{ij}=\int_0^1\varphi_i'\,\varphi_j'\,dx
+\]
+\bigfig[36mm]{hats.pdf}
+\begin{itemize}
+\item a \alert{linear} approximation: the hats are fixed, only the $U_j$ are unknown
+\item $K$ is \alert{sparse}: $\varphi_i'\,\varphi_j'\neq0$ only for neighbours
+\item error $O(h^2)$: $3.4\cdot10^{-6}$ with 512 elements, in milliseconds
+\end{itemize}
+\nbref{13b \S5.2}
+\end{frame}
+
+
+% =========================================================================
+\begin{frame}{Finite elements in 2D}
+\par\noindent\makebox[\linewidth][c]{%
+  \includegraphics[height=40mm]{hat_2d.pdf}\hspace{3mm}\includegraphics[height=40mm]{fem_2d.pdf}}\par
+{\centering\scriptsize left: one hat, $1$ at its node and $0$ at all others\par}
+\medskip
+\begin{itemize}
+\item element matrix $K^T_{ij}=|T|\,\nabla\varphi_i\cdot\nabla\varphi_j$; assemble, solve a sparse system
+\item $128\times128$ mesh: 16\,641 nodes, 0.18 s
+\end{itemize}
+\nbref{13b \S5.3}
 \end{frame}
 
 \end{document}

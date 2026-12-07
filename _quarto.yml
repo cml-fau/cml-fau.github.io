@@ -13,6 +13,7 @@ project:
     - presentations/old/*.pdf
     - lectures/*/*.pdf
     - lectures/*/videos/*.mp4
+    - lectures/*/videos/*.gif
     - favicon.ico
     # iOS home-screen icon and link-preview card; sources are the .svg files next to them
     - apple-touch-icon.png
