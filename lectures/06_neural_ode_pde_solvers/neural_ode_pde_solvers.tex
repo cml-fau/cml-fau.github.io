@@ -1005,9 +1005,9 @@ theory & young & mature \\
 
 % =========================================================================
 \begin{frame}{Three equations, three characters}
-\anim[width=\wide, height=36mm]{three_pdes}{10}{40}{the exact solutions, $t$ from $0$ to $1$}
+\anim[width=\wide, height=31mm]{three_pdes}{10}{40}{the exact solutions (last row) for $\alpha=0.1$, $c=1$; $t$ from $0$ to $1$}
 \footnotesize
-\renewcommand{\arraystretch}{1.45}
+\renewcommand{\arraystretch}{1.1}
 \begin{tabularx}{\textwidth}{@{}>{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X@{}}
 \toprule
 \textbf{Laplace / Poisson} & \textbf{Heat} & \textbf{Wave} \\
@@ -1015,6 +1015,10 @@ theory & young & mature \\
 $-u_{xx}=f$ & $u_t=\alpha\,u_{xx}$ & $u_{tt}=c^2u_{xx}$ \\
 elliptic & parabolic & hyperbolic \\
 boundary conditions & initial + boundary & 2 initial + boundary \\
+\midrule
+$u=\sin(\pi x)$\newline for $f=\pi^2\sin(\pi x)$
+  & $u=e^{-\alpha\pi^2t}\sin(\pi x)$\newline $+\tfrac12\,e^{-9\alpha\pi^2t}\sin(3\pi x)$
+  & $u=\cos(\pi ct)\sin(\pi x)$\newline $+\tfrac12\cos(3\pi ct)\sin(3\pi x)$ \\
 \bottomrule
 \end{tabularx}
 \takeaway{One recipe, three very different difficulties.}
@@ -1099,6 +1103,12 @@ u(0,t)=u(1,t)=0
 \scriptsize the exact solution
 \end{column}
 \end{columns}
+\smallskip
+\begin{mathbox}{The exact solution}
+\[
+u(x,t)=e^{-\alpha\pi^2t}\sin(\pi x)+\tfrac12\,e^{-9\alpha\pi^2t}\sin(3\pi x)
+\]
+\end{mathbox}
 \nbref{13b \S4.3}
 \end{frame}
 
@@ -1108,6 +1118,7 @@ u(0,t)=u(1,t)=0
 \bigfig[46mm]{heat.pdf}
 \begin{itemize}
 \item three loss terms; 1000 interior, 400 initial and boundary points
+\item exact solution: $u=e^{-\alpha\pi^2t}\sin(\pi x)+\tfrac12\,e^{-9\alpha\pi^2t}\sin(3\pi x)$
 \item relative error $8.8\cdot10^{-4}$ after 30 s
 \end{itemize}
 \takeaway{Diffusion forgives: plain soft constraints work.}
@@ -1126,6 +1137,9 @@ u_{tt}=c^2u_{xx},\qquad c=1
 u(x,0)=u_0(x),\quad u_t(x,0)=0
 \]
 \[
+u_0(x)=\sin(\pi x)+\tfrac12\sin(3\pi x)
+\]
+\[
 u(0,t)=u(1,t)=0
 \]
 \begin{itemize}
@@ -1139,6 +1153,12 @@ u(0,t)=u(1,t)=0
 \scriptsize the exact solution
 \end{column}
 \end{columns}
+\smallskip
+\begin{mathbox}{The exact solution}
+\[
+u(x,t)=\cos(\pi ct)\sin(\pi x)+\tfrac12\cos(3\pi ct)\sin(3\pi x)
+\]
+\end{mathbox}
 \nbref{13b \S4.4}
 \end{frame}
 
@@ -1168,6 +1188,7 @@ u_\theta(x,t)=
 \begin{frame}{The wave equation: soft against hard}
 \bigfig[46mm]{wave.pdf}
 \begin{itemize}
+\item exact: $u=\cos(\pi ct)\sin(\pi x)+\tfrac12\cos(3\pi ct)\sin(3\pi x)$
 \item soft, four loss terms: error $0.31$
 \item hard, residual only: error $1.2\cdot10^{-3}$
 \item same budget: 2000 Adam + 1000 L-BFGS steps; output scaled by 10
@@ -1269,8 +1290,8 @@ $\alpha$ unknown (here $\alpha=0.1$), observed for $t\in[0,2]$.
 \[
 -\Delta u=2\pi^2\sin(\pi x)\sin(\pi y)\ \text{ on }(0,1)^2,\qquad u=0\ \text{ on the boundary}
 \]
-One more input; $\Delta u=u_{xx}+u_{yy}$ by autodiff; no mesh. Error $1.2\cdot10^{-4}$ in 51 s.
-\bigfig[45mm]{poisson_2d.pdf}
+Exact solution: $u(x,y)=\sin(\pi x)\sin(\pi y)$. One more input; $\Delta u=u_{xx}+u_{yy}$ by autodiff; no mesh. Error $1.2\cdot10^{-4}$ in 51 s.
+\bigfig[44mm]{poisson_2d.pdf}
 \nbref{13b \S5.1}
 \end{frame}
 
@@ -1623,8 +1644,9 @@ integrate by parts & $\displaystyle\int_0^1u'\,v'\,dx-\underbrace{\big[u'\,v\big
 u_h(x)=\sum_jU_j\,\varphi_j(x)
 ,\qquad K\,U=F,\qquad K_{ij}=\int_0^1\varphi_i'\,\varphi_j'\,dx
 \]
-\bigfig[36mm]{hats.pdf}
+\bigfig[31mm]{hats.pdf}
 \begin{itemize}
+\item here $f=\pi^2\sin(\pi x)$: exact solution $u=\sin(\pi x)$, dashed
 \item a \alert{linear} approximation: the hats are fixed, only the $U_j$ are unknown
 \item $K$ is \alert{sparse}: $\varphi_i'\,\varphi_j'\neq0$ only for neighbours
 \item error $O(h^2)$: $3.4\cdot10^{-6}$ with 512 elements, in milliseconds
@@ -1640,6 +1662,7 @@ u_h(x)=\sum_jU_j\,\varphi_j(x)
 {\centering\scriptsize left: one hat, $1$ at its node and $0$ at all others\par}
 \medskip
 \begin{itemize}
+\item the problem of the PINN in 2D: exact solution $u=\sin(\pi x)\sin(\pi y)$
 \item element matrix $K^T_{ij}=|T|\,\nabla\varphi_i\cdot\nabla\varphi_j$; assemble, solve a sparse system
 \item $128\times128$ mesh: 16\,641 nodes, 0.18 s
 \end{itemize}
