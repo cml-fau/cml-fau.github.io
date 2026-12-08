@@ -127,17 +127,11 @@ Training from Data: Gradient Descent, SGD and Mini-Batches
 :::
 
 ::: {.slot}
-*Topic to be announced*
-
-- Ritik Ritik
-- Harsh Singh
-:::
-
-::: {.slot}
-*Topic to be announced*
+Spatial Non-Uniformity in Convolutional Neural Networks: A Gradient-Based Analysis of Boundary Effects
 
 - Abhay Kumar Patel
-- Heenakauser Shaikh
+- Ritik Ritik
+- Harsh Singh
 :::
 :::::
 
