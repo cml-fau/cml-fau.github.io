@@ -1,0 +1,175 @@
+% Layout of the evaluation sheets of the group presentations (oral examination)
+% Mathematical Foundations of Control and Machine Learning, WS 2026/27
+%
+% This file is the preamble shared by the files of the presentation days (2026-12-21.tex, ...).
+% Each of them gives one PDF with one page per group:
+%
+%   \documentclass[11pt, a4paper]{article}
+%   \input{sheet}
+%   \newcommand{\examdate}{Monday, 21 December 2026}
+%   \begin{document}
+%   \group{Topic of the group}{
+%     \student{First student}
+%     \student{Second student}
+%   }
+%   \end{document}
+%
+% The empty boxes of the PDF are form fields: they can be filled in and saved
+% with a PDF viewer (Acrobat Reader, Preview, Okular, a browser).
+% Compile with latexmk, or twice with pdflatex ("Group 1 of 4" needs the second run).
+
+% ---------------------------------------------------------------- settings
+% a day can change any of them with \renewcommand after \input{sheet}
+% one \criterion{...} per row of the first table
+\newcommand{\criteria}{
+  \criterion{Mathematical content and rigour}
+  \criterion{Understanding and depth of the topic}
+  \criterion{Connection to the course}
+  \criterion{Clarity of the talk and the slides}
+  \criterion{Time management (15 min)}
+}
+\newcommand{\course}{Mathematical Foundations of Control and Machine Learning}
+\newcommand{\semester}{Winter Semester 2026/27}
+\newcommand{\module}{No.\ 65894 \textperiodcentered{} 5 ECTS \textperiodcentered{} 15 min presentation + 15 min questions}
+\newcommand{\place}{Room H21 (11906.01.030), Cauerstraße 5b, 91058 Erlangen}
+\newcommand{\examiner}{Prof.\ Dr.\ Enrique Zuazua}
+\newcommand{\assessor}{Daniel López Montero}
+\newcommand{\examinershort}{E.\ Zuazua}
+\newcommand{\assessorshort}{D.\ López Montero}
+% sizes of the boxes
+\newcommand{\commentheight}{44mm}    % the two comment boxes
+\newcommand{\signatureheight}{13mm}  % the two signature boxes
+\newcommand{\rowstretch}{1.55}       % height of the table rows (1 = tight)
+\newcommand{\fieldsize}{10pt}        % size of the text typed into the boxes
+
+% ---------------------------------------------------------------- packages
+\usepackage[a4paper, hmargin=20mm, top=18mm, bottom=16mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[table]{xcolor}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{label}{gray}{0.95}
+\definecolor{head}{gray}{0.85}
+\definecolor{subtle}{gray}{0.35}
+\arrayrulecolor[gray]{0.5}
+\setlength{\tabcolsep}{2mm}
+\setlength{\parindent}{0pt}
+\pagestyle{empty}
+
+% ---------------------------------------------------------------- column widths
+% Every table is as wide as the text: the last column takes what is left.
+\newlength{\wlabel}    \setlength{\wlabel}{25mm}     % info table: label | value | label | value
+\newlength{\wvalue}    \setlength{\wvalue}{62mm}
+\newlength{\wlabelii}  \setlength{\wlabelii}{20mm}
+\newlength{\wvalueii}  \setlength{\wvalueii}{\dimexpr\textwidth-\wlabel-\wvalue-\wlabelii-8\tabcolsep-5\arrayrulewidth\relax}
+\newlength{\wwide}     \setlength{\wwide}{\dimexpr\wvalue+\wlabelii+\wvalueii+4\tabcolsep+2\arrayrulewidth\relax}
+\newlength{\wcrit}     \setlength{\wcrit}{72mm}      % criterion | rating | remarks
+\newlength{\wrating}   \setlength{\wrating}{22mm}
+\newlength{\wremark}   \setlength{\wremark}{\dimexpr\textwidth-\wcrit-\wrating-6\tabcolsep-4\arrayrulewidth\relax}
+\newlength{\wname}     \setlength{\wname}{82mm}      % student | remarks | grade
+\newlength{\wgrade}    \setlength{\wgrade}{16mm}
+\newlength{\wnote}     \setlength{\wnote}{\dimexpr\textwidth-\wname-\wgrade-6\tabcolsep-4\arrayrulewidth\relax}
+\newlength{\whalf}     \setlength{\whalf}{\dimexpr(\textwidth-4\tabcolsep-3\arrayrulewidth)/2\relax}
+
+% ---------------------------------------------------------------- groups
+% The groups are numbered in the order of the file. Their number is written to the .aux file
+% at the end of a run and read at the start of the next one.
+\newcounter{group}
+\newcommand{\groupcount}{?}
+\makeatletter
+\AtEndDocument{\immediate\write\@auxout{\gdef\string\groupcount{\arabic{group}}}}
+\makeatother
+
+% ---------------------------------------------------------------- form fields
+% All the sheets of a day are one form. The names of the fields start with the group (g1, g2, ...),
+% since a name can be used only once in a PDF.
+\AtBeginDocument{\hypersetup{pdftitle={Evaluation sheets: \examdate}}\begin{Form}}
+\AtEndDocument{\end{Form}}
+\renewcommand{\LayoutTextField}[2]{#2}   % no label in front of a field
+% \field[options]{name}{width}: a one-line box as wide as its column
+\newcommand{\field}[3][]{%
+  \raisebox{-1.35mm}[0pt][0pt]{\TextField[name=g\arabic{group}#2, width=#3, height=5.6mm, charsize=\fieldsize,
+    borderwidth=0, bordercolor=, backgroundcolor=, #1]{}}}
+% \commentfield{name}: a box for several lines of text
+\newcommand{\commentfield}[1]{%
+  \raisebox{-1.3mm}[\dimexpr\commentheight-0.3mm\relax][1.3mm]{\TextField[name=g\arabic{group}#1, multiline=true,
+    width=\whalf, height=\commentheight, charsize=\fieldsize,
+    borderwidth=0, bordercolor=, backgroundcolor=]{}}}
+
+% ---------------------------------------------------------------- table rows
+\newcommand{\lab}[1]{\cellcolor{label}\textbf{\small #1}}   % shaded label of the info table
+\newcommand{\head}[1]{\textbf{\small #1}}                   % column head
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\hyphenpenalty=10000 \arraybackslash}p{#1}}
+\newcounter{criterion}[group]
+\newcommand{\criterion}[1]{\stepcounter{criterion}%
+  #1 & \field[align=1]{rating\arabic{criterion}}{\wrating}
+     & \field{remark\arabic{criterion}}{\wremark} \tabularnewline \hline}
+\newcounter{student}[group]
+\newcommand{\student}[1]{\stepcounter{student}%
+  #1 & \field{note\arabic{student}}{\wnote}
+     & \field[align=1]{grade\arabic{student}}{\wgrade} \tabularnewline \hline}
+\newcommand{\heading}[1]{\par\vspace{4.5mm}\textbf{\large #1}\par\nopagebreak\vspace{1.8mm}}
+
+% ---------------------------------------------------------------- the sheet
+% \group{topic}{students}: the sheet of one group, on a page of its own.
+% With an empty topic (not announced yet), the topic is a box to fill in.
+\newcommand{\group}[2]{%
+\clearpage
+\stepcounter{group}%
+\begingroup
+\renewcommand{\arraystretch}{\rowstretch}
+
+{\LARGE\bfseries Oral Examination: Evaluation Sheet}\par\vspace{1.2mm}
+{\color{subtle}\course{} \textperiodcentered{} \semester}\par\vspace{4mm}
+
+\begin{tabular}{|L{\wlabel}|L{\wvalue}|L{\wlabelii}|L{\wvalueii}|}
+\hline
+\lab{Module}   & \multicolumn{3}{L{\wwide}|}{\module} \tabularnewline \hline
+\lab{Date}     & \examdate & \lab{Group} & \arabic{group} of \groupcount \tabularnewline \hline
+\lab{Place}    & \multicolumn{3}{L{\wwide}|}{\place} \tabularnewline \hline
+\lab{Topic}    & \multicolumn{3}{L{\wwide}|}{\if\relax\detokenize{#1}\relax \field{topic}{\wwide}\else #1\fi} \tabularnewline \hline
+\lab{Examiner} & \examiner & \lab{Assessor} & \assessor \tabularnewline \hline
+\end{tabular}
+
+\heading{1. Presentation (whole group)}
+
+\begin{tabular}{|L{\wcrit}|C{\wrating}|p{\wremark}|}
+\hline
+\rowcolor{head}\head{Criterion} & \head{Rating (1--5)} & \head{Remarks} \tabularnewline \hline
+\criteria
+\end{tabular}
+
+\heading{2. Individual assessment and grade}
+
+\begin{tabular}{|L{\wname}|p{\wnote}|C{\wgrade}|}
+\hline
+\rowcolor{head}\head{Student} & \head{Remarks} & \head{Grade} \tabularnewline \hline
+#2
+\end{tabular}
+
+\vspace{1.5mm}
+{\footnotesize\color{subtle}
+Rating: 1 very good \textperiodcentered{} 2 good \textperiodcentered{} 3 satisfactory \textperiodcentered{} 4 sufficient \textperiodcentered{} 5 not sufficient.\par
+Grades: very good 1.0, 1.3 \textperiodcentered{} good 1.7, 2.0, 2.3 \textperiodcentered{} satisfactory 2.7, 3.0, 3.3 \textperiodcentered{} sufficient 3.7, 4.0 \textperiodcentered{} not sufficient 4.3, 4.7, 5.0.\par}
+
+\heading{3. Comments}
+
+\begin{tabular}{|L{\whalf}|L{\whalf}|}
+\hline
+\rowcolor{head}\head{Examiner's comments (\examinershort)} & \head{Assessor's comments (\assessorshort)} \tabularnewline \hline
+\commentfield{commentexaminer} & \commentfield{commentassessor} \tabularnewline \hline
+\end{tabular}
+
+\vspace{3mm}
+\begin{tabular}{|>{\raggedright\arraybackslash}m{\wlabel}|m{\wvalue}|>{\raggedright\arraybackslash}m{\wlabelii}|m{\wvalueii}|}
+\hline
+\lab{Signature\newline (examiner)} & \rule{0pt}{\signatureheight} & \lab{Signature\newline (assessor)} & \tabularnewline \hline
+\end{tabular}
+
+\endgroup
+\clearpage}
